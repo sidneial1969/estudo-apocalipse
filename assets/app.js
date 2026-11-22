@@ -306,13 +306,15 @@
   function comPaginas(html){
     return html.replace(/\bp\. (1[01]\d)\b/g, (m, pg)=>{
       const i = (C.recursos||[]).findIndex(r=>r.pagina===Number(pg));
-      return i<0 ? m : `<button type="button" class="cit cit-rec" data-recurso="${i}">${m}</button>`;
+      return i<0 ? m : `<button type="button" class="cit cit-rec" data-recurso="${i}">${m}</button><button type="button" class="ir-recursos" title="Ir para os diagramas no final da lição">↓ veja no final da lição</button>`;
     }).replace(/ e (1[01]\d)\)/g, (m, pg)=>{
       const i = (C.recursos||[]).findIndex(r=>r.pagina===Number(pg));
       return i<0 ? m : ` e <button type="button" class="cit cit-rec" data-recurso="${i}">${pg}</button>)`;
     });
   }
   document.addEventListener("click", e=>{
+    const ir = e.target.closest(".ir-recursos");
+    if(ir){ e.preventDefault(); const bl = $(".bloco-recursos"); if(bl){ bl.scrollIntoView({behavior:"smooth", block:"center"}); bl.classList.add("destaque"); setTimeout(()=>bl.classList.remove("destaque"), 1800); } return; }
     const b = e.target.closest("[data-recurso]");
     if(b){ e.preventDefault(); e.stopPropagation(); abrirRecurso(Number(b.dataset.recurso)); }
   }, true);
