@@ -13,6 +13,10 @@
   function cidadeDe(a){ return a.cidade ? `${a.cidade}${a.uf?"/"+a.uf:""}` : "Não informada"; }
 
   if(API.modoDemo) $("#aviso-demo").classList.remove("oculto");
+  const bt = $("#btn-tema");
+  const tema = t=>{ document.documentElement.dataset.tema=t; bt.textContent = t==="escuro"?"☀️":"🌙"; };
+  tema(document.documentElement.dataset.tema||"claro");
+  bt.onclick = ()=>{ const t = document.documentElement.dataset.tema==="escuro"?"claro":"escuro"; try{localStorage.setItem("apoc_tema",t);}catch(e){} tema(t); };
 
   // dica (tooltip) compartilhada
   const dica = $("#dica");

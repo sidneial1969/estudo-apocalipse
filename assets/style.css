@@ -197,3 +197,43 @@ textarea{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:1
 .janela-biblia .modal{max-height:80vh}
 .outras-versoes{margin-top:14px;padding-top:12px;border-top:1px dashed var(--linha)}
 .outras-versoes .dica{margin:6px 0 0}
+
+/* Botão "Próxima lição" em destaque */
+.proxima{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:16px;margin:22px 0 6px;padding:16px 22px;border-radius:16px;text-decoration:none;
+  background:linear-gradient(135deg,#f6c453 0%,#eaa71c 100%);color:#2e2563;box-shadow:0 6px 18px rgba(234,167,28,.35);transition:transform .15s,box-shadow .15s}
+.proxima:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(234,167,28,.45)}
+.proxima:active{transform:scale(.99)}
+.proxima .pl-rot{grid-column:1;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.proxima .pl-tit{grid-column:1;font-size:1.3rem;font-weight:700;line-height:1.25}
+.proxima .pl-seta{grid-column:2;grid-row:1 / span 2;font-size:2rem;font-weight:700;width:52px;height:52px;border-radius:50%;background:rgba(46,37,99,.12);display:flex;align-items:center;justify-content:center}
+.btn-dourado{background:linear-gradient(135deg,#f6c453,#eaa71c);color:#2e2563}
+.btn-tema{font-size:1rem!important;padding:4px 9px!important;line-height:1.2}
+
+/* ---------- Tema escuro ---------- */
+[data-tema="escuro"]{
+  --fundo:#141221; --texto:#e7e4f2; --suave:#a7a2bf; --linha:#3a3456; --lavanda-cl:#272241; --lavanda:#6f63b3;
+  --roxo:#b5a9f5; --roxo-med:#8f82e0; --sup:#1d1a2e; color-scheme:dark;
+}
+[data-tema="escuro"] .topo{background:#0d0b17}
+[data-tema="escuro"] .cartao,[data-tema="escuro"] .pergunta,[data-tema="escuro"] .item-licao,[data-tema="escuro"] .modal,
+[data-tema="escuro"] .filtros,[data-tema="escuro"] .kpi{background:var(--sup);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+[data-tema="escuro"] .campo input,[data-tema="escuro"] .campo select,[data-tema="escuro"] .ferramentas select,[data-tema="escuro"] .filtros select,[data-tema="escuro"] .filtros input,
+[data-tema="escuro"] .vf .bt button,[data-tema="escuro"] .rel-item select,[data-tema="escuro"] .compromisso .ass input[type=text]{background:#14121f;color:var(--texto)}
+[data-tema="escuro"] textarea{background:repeating-linear-gradient(#14121f,#14121f 31px,#2b2645 32px);color:var(--texto)}
+[data-tema="escuro"] .lacuna{color:#e0dbff}
+[data-tema="escuro"] .ferramentas{background:rgba(20,18,33,.95)}
+[data-tema="escuro"] .intro{color:#cfcbe0}
+[data-tema="escuro"] .btn-pri{background:#5b4fb0;color:#fff}
+[data-tema="escuro"] .btn-pri:hover{background:#6c5fc5}
+[data-tema="escuro"] .btn-sec{color:#e7e4f2}
+[data-tema="escuro"] .btn-sec:hover,[data-tema="escuro"] .ref:hover{background:#352e57}
+[data-tema="escuro"] .vf .bt button.on{background:#5b4fb0;border-color:#5b4fb0;color:#fff}
+[data-tema="escuro"] .compromisso h3,[data-tema="escuro"] .cartao h2,[data-tema="escuro"] .cartao h3,[data-tema="escuro"] .modal h3,[data-tema="escuro"] .kpi .v{color:#d9d2ff}
+[data-tema="escuro"] .capa,[data-tema="escuro"] .cab-licao{filter:brightness(.85)}
+[data-tema="escuro"] .ouvindo{outline-color:#d4a72c}
+[data-tema="escuro"] .aviso-demo{background:#3a3115;border-color:#6b5a1e;color:#f1dc9b}
+[data-tema="escuro"] .item-licao.feita .num{color:#fff}
+[data-tema="escuro"] .modal .fecha{color:var(--texto)}
+[data-tema="escuro"] .pill.ativo{background:#1d3b2b;color:#8fe0b4}[data-tema="escuro"] .pill.parado{background:#46201d;color:#f3a59d}[data-tema="escuro"] .pill.morno{background:#3f3416;color:#f1d27a}
+[data-tema="escuro"] tr:hover td{background:#211d35}
+[data-tema="escuro"] .proxima{box-shadow:0 6px 18px rgba(0,0,0,.4)}

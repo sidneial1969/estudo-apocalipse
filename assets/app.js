@@ -331,7 +331,9 @@
           <button class="btn btn-sec" id="btn-pdf2">📄 Baixar lição em PDF</button>
           <button class="btn btn-pri" id="concluir">${P.concluida?"✓ Lição concluída":"Concluir lição"}</button>
         </div>
-        ${C.licoes[n+1]?`<p style="text-align:right;margin-top:12px"><a href="#/licao/${n+1}">Próxima lição: ${esc(C.licoes[n+1].titulo)} →</a></p>`:""}
+        ${C.licoes[n+1]
+          ? `<a class="proxima" href="#/licao/${n+1}"><span class="pl-rot">Próxima lição</span><span class="pl-tit"><b>${n+1}</b> · ${esc(C.licoes[n+1].titulo)}</span><span class="pl-seta" aria-hidden="true">→</span></a>`
+          : `<a class="proxima" href="#/painel"><span class="pl-rot">Você chegou à última lição</span><span class="pl-tit">Voltar às lições</span><span class="pl-seta" aria-hidden="true">→</span></a>`}
         ${CREDITO()}
       </main>`;
     evento("abriu_licao", n);
@@ -424,7 +426,7 @@
         const m = modal(`<h3>🎉 Lição ${n} concluída!</h3><p>Parabéns por mais um passo no estudo do Apocalipse.</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
             <button class="btn btn-sec" id="m-pdf">📄 Baixar em PDF</button>
-            ${C.licoes[n+1]?`<a class="btn btn-pri" href="#/licao/${n+1}">Próxima lição →</a>`:`<a class="btn btn-pri" href="#/painel">Voltar às lições</a>`}
+            ${C.licoes[n+1]?`<a class="btn btn-dourado" href="#/licao/${n+1}">Próxima lição →</a>`:`<a class="btn btn-pri" href="#/painel">Voltar às lições</a>`}
           </div>`);
         $("#m-pdf", m).onclick = ()=>gerarPDF([n]);
         $$("a", m).forEach(a=>a.addEventListener("click", ()=>m.remove()));
@@ -644,6 +646,18 @@
       <div style="display:flex;gap:10px;margin-top:14px"><button class="btn btn-sec" id="m-nao">Cancelar</button><button class="btn btn-pri" id="m-sim">Sair</button></div>`);
     $("#m-nao",m).onclick=()=>m.remove();
     $("#m-sim",m).onclick=()=>{ enviarPendentes(); E = {aluno:null, progresso:{}, pendentes:[]}; gravar(); m.remove(); location.hash="#/"; rota(); };
+  };
+  // tema claro / escuro (fica salvo neste aparelho)
+  function aplicarTema(t){
+    document.documentElement.dataset.tema = t;
+    const b = $("#btn-tema"); if(b){ b.textContent = t==="escuro" ? "☀️" : "🌙"; b.title = t==="escuro" ? "Usar tema claro" : "Usar tema escuro"; b.setAttribute("aria-label", b.title); }
+    const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = t==="escuro" ? "#120f1f" : "#2e2563";
+  }
+  aplicarTema(document.documentElement.dataset.tema || "claro");
+  $("#btn-tema").onclick = ()=>{
+    const t = document.documentElement.dataset.tema==="escuro" ? "claro" : "escuro";
+    try{ localStorage.setItem("apoc_tema", t); }catch(e){}
+    aplicarTema(t);
   };
   if(API.modoDemo) $("#aviso-demo").classList.remove("oculto");
   if(E.aluno && E.pendentes.length) enviarPendentes();
