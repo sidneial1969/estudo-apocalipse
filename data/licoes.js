@@ -51,6 +51,14 @@ window.CURSO = {
     {pagina:112, titulo:"O dom profético"}
   ],
 
+  // Recursos adicionais sugeridos no fim de cada lição (nº da lição: páginas).
+  // As páginas citadas no texto da lição ("p. 108") entram automaticamente.
+  recursosPorLicao: {
+    1:[107], 2:[107], 3:[108], 4:[107], 5:[107], 6:[110], 7:[110], 8:[110], 9:[108], 10:[104],
+    11:[109], 12:[105,106], 13:[104,106], 14:[107], 15:[111,112], 16:[105,106], 17:[105,110],
+    18:[106,105], 19:[111], 20:[110], 21:[110,107]
+  },
+
   licoes: {
     "1": {
       "numero": 1,

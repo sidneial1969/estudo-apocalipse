@@ -210,7 +210,7 @@
           return `<a class="item-licao ${p&&p.concluida?"feita":""} ${disp?"":"bloq"}" href="#/licao/${n}"><span class="num">${n}</span><span class="tit">${esc(t)}</span><span class="st">${st}</span></a>`;
         }).join("")}
       </div>
-      <a class="item-licao item-recursos" href="#/recursos" style="margin-top:10px"><span class="num">❖</span><span class="tit">Recursos adicionais<small>Diagramas, tabelas e quadros do caderno</small></span><span class="st">9 páginas</span></a>
+      <a class="item-licao item-recursos" href="#/recursos" style="margin-top:10px"><span class="num">❖</span><span class="tit">Diagramas e recursos adicionais<small>Diagramas, tabelas e quadros do caderno</small></span><span class="st">9 páginas</span></a>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
         <button class="btn btn-sec" id="pdf-todas">📄 Baixar todas as minhas lições (PDF)</button>
         ${CFG.WHATSAPP_INSTRUTOR?`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${CFG.WHATSAPP_INSTRUTOR}?text=${encodeURIComponent("Olá! Estou fazendo o estudo Apocalipse: Revelações de Esperança e gostaria de conversar com um instrutor.")}">💬 Falar com um instrutor</a>`:""}
@@ -238,7 +238,7 @@
 
   // ---------------- Recursos adicionais ----------------
   function telaRecursos(){
-    app.innerHTML = `${cabecalho("❖", "Recursos adicionais")}
+    app.innerHTML = `${cabecalho("❖", "Diagramas e recursos adicionais")}
       <div class="ferramentas"><div class="in"><a class="btn btn-sec btn-peq" href="#/painel">← Lições</a><span class="esp"></span></div></div>
       <div class="container">
         <p class="dica">Diagramas e quadros que acompanham o caderno de estudos. Toque em uma página para ampliar.</p>
@@ -284,6 +284,23 @@
     });
     img.addEventListener("dblclick", ()=>aplicaZoom(zoom>1 ? 1 : 2.5));
     mostra();
+  }
+  // Recursos ligados a uma lição: os citados no texto + os sugeridos em CURSO.recursosPorLicao
+  function recursosDaLicao(n, L){
+    const txt = JSON.stringify(L);
+    const citados = [...txt.matchAll(/\bp\. (1[01]\d)(?: e (1[01]\d))?/g)].flatMap(m=>[m[1], m[2]]).filter(Boolean).map(Number);
+    const pags = [...new Set([...citados, ...(((C.recursosPorLicao||{})[n])||[])])];
+    return pags.map(pg=>(C.recursos||[]).findIndex(r=>r.pagina===pg)).filter(i=>i>=0);
+  }
+  function blocoRecursos(n, L){
+    if(!(C.recursos||[]).length) return "";
+    const idx = recursosDaLicao(n, L);
+    return `<section class="bloco-recursos">
+      <h3>❖ Diagramas e recursos adicionais</h3>
+      ${idx.length ? `<p class="dica">Diagramas do caderno que ajudam a aprofundar esta lição:</p>
+      <div class="rec-links">${idx.map(i=>{ const r=C.recursos[i]; return `<button type="button" class="rec-link" data-recurso="${i}"><img src="recursos/mini-${r.pagina}.jpg" alt="" loading="lazy"><span><b>${esc(r.titulo)}</b><small>p. ${r.pagina}</small></span></button>`; }).join("")}</div>` : ""}
+      <a class="btn btn-pri btn-recursos" href="#/recursos">📚 Ver todos os diagramas e recursos adicionais →</a>
+    </section>`;
   }
   // "(ver diagrama …, p. 108)" -> abre a página do recurso
   function comPaginas(html){
@@ -405,6 +422,7 @@
           <button class="btn btn-sec" id="btn-pdf2">📄 Baixar lição em PDF</button>
           <button class="btn btn-pri" id="concluir">${P.concluida?"✓ Lição concluída":"Concluir lição"}</button>
         </div>
+        ${blocoRecursos(n, L)}
         ${C.licoes[n+1]
           ? `<a class="proxima" href="#/licao/${n+1}"><span class="pl-rot">Próxima lição</span><span class="pl-tit"><b>${n+1}</b> · ${esc(C.licoes[n+1].titulo)}</span><span class="pl-seta" aria-hidden="true">→</span></a>`
           : `<a class="proxima" href="#/painel"><span class="pl-rot">Você chegou à última lição</span><span class="pl-tit">Voltar às lições</span><span class="pl-seta" aria-hidden="true">→</span></a>`}
