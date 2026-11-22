@@ -18,6 +18,8 @@
   function carregar(){ try{ return JSON.parse(localStorage.getItem(ESTADO_KEY)) || {aluno:null, progresso:{}, pendentes:[]}; }catch(e){ return {aluno:null, progresso:{}, pendentes:[]}; } }
   function gravar(){ try{ localStorage.setItem(ESTADO_KEY, JSON.stringify(E)); }catch(e){} }
   function prog(n){ if(!E.progresso[n]) E.progresso[n] = {respostas:{}, concluida:false}; return E.progresso[n]; }
+  // migra respostas do formato antigo ("1") para o novo ("1_0")
+  Object.values(E.progresso||{}).forEach(p=>{ const r=p.respostas||{}; Object.keys(r).forEach(k=>{ if(!k.includes("_")){ r[k+"_0"]=r[k]; delete r[k]; } }); });
 
   const params = new URLSearchParams(location.search);
   if(params.get("turma")) { E.turma = params.get("turma"); gravar(); }
@@ -248,35 +250,47 @@
     </header>`;
   }
 
-  function respondida(q, r){
+  // Cada pergunta tem "partes"; a resposta de cada parte fica em respostas["<n>_<i>"]
+  const chave = (q,i) => `${q.n}_${i}`;
+  function parteRespondida(pt, r){
     if(r==null) return false;
-    if(q.tipo==="linhas") return String(r).trim().length>0;
-    if(q.tipo==="lacunas") return Array.isArray(r) && r.some(x=>String(x||"").trim());
-    if(q.tipo==="opcoes") return Array.isArray(r) && r.length>0;
-    if(q.tipo==="vf") return r && Object.keys(r).length>0;
+    if(pt.tipo==="linhas") return String(r).trim().length>0;
+    if(pt.tipo==="lacunas") return Array.isArray(r) && r.some(x=>String(x||"").trim());
+    if(pt.tipo==="opcoes") return Array.isArray(r) && r.length>0;
+    if(pt.tipo==="vf" || pt.tipo==="relacionar") return r && Object.keys(r).length>0;
     return false;
   }
+  function respondida(q, R){ return q.partes.some((pt,i)=>parteRespondida(pt, (R||{})[chave(q,i)])); }
 
-  function htmlResposta(q, r){
-    const id = `q${q.n}`;
-    if(q.tipo==="linhas")
-      return `<textarea data-q="${q.n}" rows="${Math.max(q.linhas,1)}" aria-label="Resposta da pergunta ${q.n}" placeholder="Escreva sua resposta…">${esc(r||"")}</textarea>`;
-    if(q.tipo==="lacunas"){
-      const partes = q.texto.split("___"); r = r||[];
-      return `<div class="lacunas">${partes.map((p,i)=> esc(p) + (i<partes.length-1 ? `<input class="lacuna" data-q="${q.n}" data-i="${i}" value="${esc(r[i]||"")}" aria-label="Lacuna ${i+1}">` : "")).join("")}</div>`;
+  function htmlParte(q, pt, i, r){
+    const d = `data-q="${q.n}" data-p="${i}"`;
+    if(pt.tipo==="linhas")
+      return `<textarea ${d} rows="${Math.max(pt.linhas,1)}" aria-label="Resposta da pergunta ${q.n}" placeholder="Escreva sua resposta…">${esc(r||"")}</textarea>`;
+    if(pt.tipo==="lacunas"){
+      const pedacos = pt.texto.split("___"); r = r||[];
+      return `<div class="lacunas">${pedacos.map((x,j)=> esc(x) + (j<pedacos.length-1 ? `<input class="lacuna" ${d} data-i="${j}" value="${esc(r[j]||"")}" aria-label="Lacuna ${j+1}">` : "")).join("")}</div>`;
     }
-    if(q.tipo==="opcoes"){
+    if(pt.tipo==="opcoes"){
       r = r||[];
-      return q.opcoes.map((o,i)=>`<label class="opcao"><input type="checkbox" data-q="${q.n}" data-i="${i}" ${r.includes(i)?"checked":""}><span>${esc(o)}</span></label>`).join("");
+      return `<div class="opcoes" style="--cols:${pt.colunas||1}">` + pt.opcoes.map((o,j)=>`<label class="opcao"><input type="checkbox" ${d} data-i="${j}" ${r.includes(j)?"checked":""}><span>${esc(o)}</span></label>`).join("") + `</div>`;
     }
-    if(q.tipo==="vf"){
+    if(pt.tipo==="vf"){
       r = r||{};
-      return `<p class="vf-inst">${esc(q.instrucao)}</p>` + q.itens.map((it,i)=>`<div class="vf"><span class="bt">
-        <button type="button" data-q="${q.n}" data-i="${i}" data-v="V" class="${r[i]==="V"?"on":""}" aria-label="Verdadeiro">V</button>
-        <button type="button" data-q="${q.n}" data-i="${i}" data-v="F" class="${r[i]==="F"?"on":""}" aria-label="Falso">F</button></span><span>${esc(it)}</span></div>`).join("");
+      return (pt.instrucao?`<p class="vf-inst">${esc(pt.instrucao)}</p>`:"") + pt.itens.map((it,j)=>`<div class="vf"><span class="bt">
+        <button type="button" ${d} data-i="${j}" data-v="V" class="${r[j]==="V"?"on":""}" aria-label="Verdadeiro">V</button>
+        <button type="button" ${d} data-i="${j}" data-v="F" class="${r[j]==="F"?"on":""}" aria-label="Falso">F</button></span><span>${esc(it)}</span></div>`).join("");
     }
+    if(pt.tipo==="relacionar"){
+      r = r||{};
+      const letras = pt.esquerda.map(x=>(x.match(/^([a-h])\)/)||[])[1]).filter(Boolean);
+      return `<div class="relacionar"><div class="rel-esq">${pt.esquerda.map(x=>`<div>${esc(x)}</div>`).join("")}</div>
+        <div class="rel-dir">${pt.direita.map((it,j)=>`<label class="rel-item"><select ${d} data-i="${j}" aria-label="Letra para: ${esc(it)}"><option value=""></option>${letras.map(l=>`<option ${r[j]===l?"selected":""}>${l}</option>`).join("")}</select><span>${esc(it)}</span></label>`).join("")}</div></div>`;
+    }
+    if(pt.tipo==="texto") return `<p class="texto-parte">${esc(pt.texto)}</p>`;
     return "";
   }
+  function htmlResposta(q, R){ return q.partes.map((pt,i)=>htmlParte(q, pt, i, (R||{})[chave(q,i)])).join(""); }
+  function enunciado(q){ return esc(q.pergunta) + ` <button class="ref" data-ref="${esc(q.ref)}">${ICONE_LIVRO}${esc(q.ref)}</button>` + (q.instrucao?` <b class="instr">${esc(q.instrucao)}</b>`:""); }
 
   const ICONE_LIVRO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>`;
 
@@ -295,10 +309,10 @@
         <section class="intro" id="intro">${L.intro.map(p=>`<p>${esc(p)}</p>`).join("")}</section>
         <div class="acoes-p"><button class="btn btn-sec btn-peq" data-ouvir="intro">🔊 Ouvir introdução</button></div>
         ${L.perguntas.map(q=>{
-          const r = P.respostas[q.n], ok = respondida(q, r);
+          const ok = respondida(q, P.respostas);
           return `<article class="pergunta ${ok?"respondida":""}" id="p${q.n}">
-            <div class="enun"><span class="n">${q.n}</span><span class="q">${esc(q.pergunta)} <button class="ref" data-ref="${esc(q.ref)}">${ICONE_LIVRO}${esc(q.ref)}</button></span></div>
-            <div class="resp">${htmlResposta(q, r)}</div>
+            <div class="enun"><span class="n">${q.n}</span><span class="q">${enunciado(q)}</span></div>
+            <div class="resp">${htmlResposta(q, P.respostas)}</div>
             <div class="coment ${sempre||ok?"":"oculto"}" id="c${q.n}">${q.comentario.map(p=>`<p>${esc(p)}</p>`).join("")}</div>
             <div class="acoes-p">
               <button class="btn btn-sec btn-peq" data-ouvir="${q.n}">🔊 Ouvir</button>
@@ -307,7 +321,7 @@
           </article>`;
         }).join("")}
         ${L.compromisso?`<section class="compromisso" id="comp">
-          <h3>Meu compromisso:</h3><p>${esc(L.compromisso)}</p>
+          <h3>Meu compromisso:</h3><p>${esc(L.compromisso.texto)}</p>
           <label class="opcao" style="padding-left:0"><input type="checkbox" id="comp-ok" ${P.compromisso&&P.compromisso.aceito?"checked":""}><span>Assumo este compromisso.</span></label>
           <div class="ass"><span>Assinatura:</span><input type="text" id="comp-ass" placeholder="Digite seu nome" value="${esc(P.compromisso&&P.compromisso.assinatura||"")}"></div>
           <div class="ass"><span>Data:</span><b id="comp-data">${esc(P.compromisso&&P.compromisso.data||"___/___/_____")}</b></div>
@@ -325,7 +339,7 @@
 
     const pergunta = k => L.perguntas.find(q=>q.n===Number(k));
     function marcar(k){
-      const q = pergunta(k), ok = respondida(q, P.respostas[k]);
+      const q = pergunta(k), ok = respondida(q, P.respostas);
       $("#p"+k).classList.toggle("respondida", ok);
       if(ok){ $("#c"+k).classList.remove("oculto"); const b=$(`[data-vercom="${k}"]`); if(b) b.classList.add("oculto"); }
     }
@@ -333,19 +347,20 @@
     // respostas
     const main = $("main", app);
     main.addEventListener("input", e=>{
-      const t = e.target, k = t.dataset.q; if(!k) return;
-      const q = pergunta(k);
-      if(q.tipo==="linhas"){ P.respostas[k] = t.value; autoAltura(t); }
-      if(q.tipo==="lacunas"){ const a = P.respostas[k]||[]; a[Number(t.dataset.i)] = t.value; P.respostas[k]=a; t.style.width = Math.max(9, t.value.length*0.62+2)+"em"; }
-      if(q.tipo==="opcoes"){ P.respostas[k] = $$(`input[data-q="${k}"]:checked`).map(x=>Number(x.dataset.i)); marcar(k); }
+      const t = e.target, k = t.dataset.q; if(!k || t.dataset.p==null) return;
+      const q = pergunta(k), i = Number(t.dataset.p), pt = q.partes[i], ch = chave(q,i);
+      if(pt.tipo==="linhas"){ P.respostas[ch] = t.value; autoAltura(t); }
+      if(pt.tipo==="lacunas"){ const a = P.respostas[ch]||[]; a[Number(t.dataset.i)] = t.value; P.respostas[ch]=a; t.style.width = Math.max(9, t.value.length*0.62+2)+"em"; }
+      if(pt.tipo==="opcoes"){ P.respostas[ch] = $$(`input[data-q="${k}"][data-p="${i}"]:checked`).map(x=>Number(x.dataset.i)); marcar(k); }
+      if(pt.tipo==="relacionar"){ const r = P.respostas[ch]||{}; if(t.value) r[t.dataset.i]=t.value; else delete r[t.dataset.i]; P.respostas[ch]=r; marcar(k); }
       salvarDepois(n);
     });
     main.addEventListener("change", e=>{ const k=e.target.dataset.q; if(k) marcar(k); });
     $$(".vf button").forEach(b=>b.onclick = ()=>{
-      const k=b.dataset.q, i=b.dataset.i, r=P.respostas[k]||{};
+      const k=b.dataset.q, q=pergunta(k), ch=chave(q, Number(b.dataset.p)), i=b.dataset.i, r=P.respostas[ch]||{};
       r[i] = r[i]===b.dataset.v ? undefined : b.dataset.v; if(!r[i]) delete r[i];
-      P.respostas[k]=r;
-      $$(`.vf button[data-q="${k}"][data-i="${i}"]`).forEach(x=>x.classList.toggle("on", x.dataset.v===r[i]));
+      P.respostas[ch]=r;
+      $$(`.vf button[data-q="${k}"][data-p="${b.dataset.p}"][data-i="${i}"]`).forEach(x=>x.classList.toggle("on", x.dataset.v===r[i]));
       marcar(k); salvarDepois(n);
     });
     $$("textarea").forEach(autoAltura);
@@ -370,13 +385,19 @@
     // áudio
     const blocos = {
       intro: ()=>[{el:$("#intro"), texto:`Lição ${n}. ${L.titulo}. ` + L.intro.join(" ")}],
-      comp: ()=>[{el:$("#comp"), texto:"Meu compromisso: " + L.compromisso}]
+      comp: ()=>[{el:$("#comp"), texto:"Meu compromisso: " + L.compromisso.texto}]
     };
     function blocoPergunta(q){
-      const lista = [{el:$(`#p${q.n} .enun`), texto:`Pergunta ${q.n}. ${q.pergunta} ${Biblia.falada(q.ref)}.`}];
-      if(q.tipo==="lacunas") lista.push({el:$(`#p${q.n} .resp`), texto:q.texto.replace(/___/g," … ")});
-      if(q.tipo==="opcoes") lista.push({el:$(`#p${q.n} .resp`), texto:"Alternativas: " + q.opcoes.join(" ")});
-      if(q.tipo==="vf") lista.push({el:$(`#p${q.n} .resp`), texto:q.instrucao + " " + q.itens.join(" ")});
+      const lista = [{el:$(`#p${q.n} .enun`), texto:`Pergunta ${q.n}. ${q.pergunta} ${Biblia.falada(q.ref)}. ${q.instrucao||""}`}];
+      const falas = q.partes.map(pt=>{
+        if(pt.tipo==="lacunas") return pt.texto.replace(/___/g," … ");
+        if(pt.tipo==="opcoes") return "Alternativas: " + pt.opcoes.join(" ");
+        if(pt.tipo==="vf") return (pt.instrucao||"") + " " + pt.itens.join(" ");
+        if(pt.tipo==="relacionar") return pt.esquerda.join(". ") + ". " + pt.direita.join(" ");
+        if(pt.tipo==="texto") return pt.texto;
+        return "";
+      }).filter(Boolean);
+      if(falas.length) lista.push({el:$(`#p${q.n} .resp`), texto:falas.join(" ")});
       lista.push({el:$("#c"+q.n), texto:"Comentário. " + q.comentario.join(" "), revelar:true});
       return lista;
     }
@@ -396,7 +417,7 @@
     // PDF / concluir
     $("#btn-pdf").onclick = $("#btn-pdf2").onclick = ()=>gerarPDF([n]);
     $("#concluir").onclick = ()=>{
-      const faltam = L.perguntas.filter(q=>!respondida(q, P.respostas[q.n])).length;
+      const faltam = L.perguntas.filter(q=>!respondida(q, P.respostas)).length;
       const fim = ()=>{
         P.concluida = true; P.dataConclusao = new Date().toISOString();
         salvarDepois(n); evento("concluiu_licao", n);
@@ -485,56 +506,90 @@
   };
   if("speechSynthesis" in window) speechSynthesis.onvoiceschanged = ()=>{};
 
-  // ---------------- PDF ----------------
-  function htmlPDF(n){
-    const L = C.licoes[n], P = E.progresso[n] || {respostas:{}};
-    const R = P.respostas || {};
-    const corpo = L.perguntas.map(q=>{
-      const r = R[q.n]; let resp = "";
-      if(q.tipo==="linhas"){
-        const txt = String(r||"").trim();
-        resp = txt ? `<div class="r">${esc(txt).replace(/\n/g,"<br>")}</div>` : Array.from({length:q.linhas},()=>`<div class="r"></div>`).join("");
-      }
-      if(q.tipo==="lacunas"){ const p=q.texto.split("___"), a=r||[]; resp = `<p>${p.map((x,i)=>esc(x)+(i<p.length-1?`<span class="lac">${esc(a[i]||" ".repeat(18))}</span>`:"")).join("")}</p>`; }
-      if(q.tipo==="opcoes"){ const a=r||[]; resp = q.opcoes.map((o,i)=>`<div><span class="cx">${a.includes(i)?"✓":""}</span>${esc(o)}</div>`).join(""); }
-      if(q.tipo==="vf"){ const a=r||{}; resp = `<div>${esc(q.instrucao)}</div>` + q.itens.map((o,i)=>`<div><span class="cx">${a[i]||""}</span>${esc(o)}</div>`).join(""); }
-      return `<div class="pq"><div class="t"><b>${q.n}</b>${esc(q.pergunta)} <i>${esc(q.ref)}</i></div>${resp}<div class="cm">${q.comentario.map(esc).join("<br>")}</div></div>`;
-    }).join("");
-    const c = P.compromisso || {};
-    return `<div class="pdf" style="${n!==undefined?"":""}">
-      <div class="pdf-cab"><div class="l"><span>${n}</span></div><h1>${esc(L.titulo)}</h1></div>
-      <div class="aluno">Aluno(a): <b>${esc(E.aluno.nome)}</b> · ${esc(E.aluno.cidade||"")}${E.aluno.uf?"/"+esc(E.aluno.uf):""} · Gerado em ${hoje()}${P.concluida?" · Lição concluída":""}</div>
-      ${L.intro.map(p=>`<p class="intro-p">${esc(p)}</p>`).join("")}
-      ${corpo}
-      ${L.compromisso?`<div class="comp"><h3>Meu compromisso:</h3><p>${esc(L.compromisso)}</p>
-        <div>Assinatura: <span class="lac">${esc(c.aceito?c.assinatura:" ".repeat(40))}</span></div>
-        <div style="margin-top:6px">Data: <span class="lac">${esc(c.data||" ".repeat(14))}</span></div></div>`:""}
-      <div class="rod">${esc(C.credito)} ${C.creditoUrl.replace("https://","")}</div>
-    </div>`;
+  // ---------------- PDF (pdfmake: texto real, sem "foto" da tela) ----------------
+  const ROXO = "#463a8c", ROXO_ESC = "#2e2563", LAV = "#ebe8f6", CINZA = "#4a4858";
+  function caixa(txt){ return {table:{widths:[9], body:[[{text:txt||" ", fontSize:8, bold:true, alignment:"center", margin:[0,-1,0,-1], color:ROXO_ESC}]]}, layout:{hLineWidth:()=>0.8, vLineWidth:()=>0.8, paddingLeft:()=>0, paddingRight:()=>0, paddingTop:()=>0, paddingBottom:()=>0}}; }
+  function itemCaixa(marca, texto){ return {columns:[{width:14, stack:[caixa(marca)]}, {width:"*", text:texto}], columnGap:4, margin:[0,2,0,2]}; }
+  function linhaVazia(){ return {canvas:[{type:"line", x1:0, y1:14, x2:515, y2:14, lineWidth:0.5, lineColor:"#888"}], margin:[0,0,0,2]}; }
+  function docLicao(n, primeira){
+    const L = C.licoes[n], P = E.progresso[n] || {respostas:{}}, R = P.respostas || {};
+    const out = [];
+    out.push({table:{widths:["auto","*"], body:[[
+      {text:String(n), color:"#fff", bold:true, fontSize:18, margin:[10,6,10,6]},
+      {text:L.titulo.toUpperCase(), color:"#fff", bold:true, fontSize:17, characterSpacing:1.5, margin:[0,8,0,6]}]]},
+      layout:{fillColor:()=>ROXO, hLineWidth:()=>0, vLineWidth:()=>0}, pageBreak: primeira ? undefined : "before"});
+    out.push({text:[{text:"Aluno(a): "},{text:E.aluno.nome, bold:true},` · ${E.aluno.cidade||""}${E.aluno.uf?"/"+E.aluno.uf:""} · Gerado em ${hoje()}${P.concluida?" · Lição concluída":""}`], fontSize:8, color:"#666", margin:[0,6,0,8]});
+    L.intro.forEach(p=>out.push({text:p, bold:true, color:CINZA, margin:[0,0,0,6], alignment:"justify"}));
+    L.perguntas.forEach(q=>{
+      const bloco = [{text:[{text:q.n+"  ", bold:true, color:ROXO, fontSize:13},{text:q.pergunta+" ", bold:true},{text:q.ref, italics:true, color:ROXO},(q.instrucao?{text:" "+q.instrucao, bold:true}:"")], margin:[0,10,0,4]}];
+      q.partes.forEach((pt,i)=>{
+        const r = R[chave(q,i)];
+        if(pt.tipo==="linhas"){
+          const t = String(r||"").trim();
+          if(t) bloco.push({text:t, italics:true, color:ROXO_ESC, margin:[4,2,0,4]});
+          else for(let k=0;k<pt.linhas;k++) bloco.push(linhaVazia());
+        }
+        if(pt.tipo==="lacunas"){
+          const ped = pt.texto.split("___"), a = r||[];
+          const t = []; ped.forEach((x,j)=>{ t.push(x); if(j<ped.length-1) t.push(String(a[j]||"").trim() ? {text:" "+a[j].trim()+" ", italics:true, color:ROXO_ESC, decoration:"underline"} : "______________"); });
+          bloco.push({text:t, margin:[0,2,0,4], lineHeight:1.3});
+        }
+        if(pt.tipo==="opcoes"){
+          const a = r||[], itens = pt.opcoes.map((o,j)=>itemCaixa(a.includes(j)?"X":"", o));
+          if((pt.colunas||1) > 1){
+            const cols = pt.colunas, linhas = [];
+            for(let k=0;k<itens.length;k+=cols) linhas.push({columns: Array.from({length:cols},(_,c)=>itens[k+c] ? Object.assign({width:"*"}, itens[k+c]) : {width:"*", text:""}), columnGap:10});
+            bloco.push(...linhas);
+          } else bloco.push(...itens);
+        }
+        if(pt.tipo==="vf"){
+          const a = r||{};
+          if(pt.instrucao) bloco.push({text:pt.instrucao, margin:[0,0,0,2]});
+          pt.itens.forEach((o,j)=>bloco.push(itemCaixa(a[j]||"", o)));
+        }
+        if(pt.tipo==="relacionar"){
+          const a = r||{};
+          bloco.push({columns:[{width:"32%", stack:pt.esquerda.map(x=>({text:x, margin:[0,2,0,2]}))},
+                               {width:"*", stack:pt.direita.map((o,j)=>itemCaixa(a[j]||"", o))}], columnGap:10});
+        }
+        if(pt.tipo==="texto") bloco.push({text:pt.texto, margin:[0,2,0,2]});
+      });
+      q.comentario.forEach(c=>bloco.push({text:c, margin:[0,4,0,0], alignment:"justify"}));
+      out.push({stack:bloco, unbreakable: false});
+    });
+    if(L.compromisso){
+      const c = P.compromisso || {};
+      out.push({table:{widths:["*"], body:[[{stack:[
+        {text:"Meu compromisso:", bold:true, fontSize:13, color:ROXO, margin:[0,0,0,4]},
+        {text:L.compromisso.texto, bold:true, margin:[0,0,0,8]},
+        {text:["Assinatura: ", c.aceito && c.assinatura ? {text:c.assinatura, italics:true, decoration:"underline"} : "______________________________________________"]},
+        {text:["Data: ", c.data ? {text:c.data, italics:true, decoration:"underline"} : "____/____/______"], margin:[0,4,0,0]}
+      ], margin:[10,8,10,10]}]]}, layout:{fillColor:()=>LAV, hLineWidth:()=>0, vLineWidth:()=>0}, margin:[0,14,0,0], unbreakable:true});
+    }
+    return out;
   }
   function carregarScript(src){
     return new Promise((ok,erro)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=erro; document.head.appendChild(s); });
   }
   async function gerarPDF(ns){
-    const area = $("#area-pdf");
-    area.innerHTML = `<div id="pdf-doc" style="width:740px;background:#fff">${ns.map((n,i)=>`<div style="${i?"page-break-before:always":""}">${htmlPDF(n)}</div>`).join("")}</div>`;
     const nome = ns.length===1 ? `Licao-${String(ns[0]).padStart(2,"0")}-${C.licoes[ns[0]].titulo}` : "Apocalipse-Revelacoes-de-Esperanca";
     const arquivo = (nome + "-" + E.aluno.nome.split(" ")[0]).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w-]+/g,"-") + ".pdf";
     toast("Gerando PDF…");
     ns.forEach(n=>evento("pdf", n));
     try{
-      if(!window.html2pdf) await carregarScript("assets/vendor/html2pdf.bundle.min.js");
-      await html2pdf().set({
-        margin:[10,8,12,8], filename:arquivo,
-        image:{type:"jpeg", quality:0.95},
-        html2canvas:{scale:2, useCORS:true, scrollX:0, scrollY:0},
-        jsPDF:{unit:"mm", format:"a4", orientation:"portrait"},
-        pagebreak:{mode:["css","avoid-all"]}
-      }).from($("#pdf-doc")).save();
+      if(!window.pdfMake) await carregarScript("assets/vendor/pdfmake.min.js");
+      if(!window.pdfMake.vfs || !Object.keys(window.pdfMake.vfs).length) await carregarScript("assets/vendor/vfs_fonts.js");
+      const conteudo = []; ns.forEach((n,i)=>conteudo.push(...docLicao(n, i===0)));
+      const doc = {
+        pageSize:"A4", pageMargins:[40,40,40,50], content:conteudo,
+        defaultStyle:{fontSize:10, lineHeight:1.2, color:"#222"},
+        footer:(pag,tot)=>({columns:[{text:`${C.credito} ${C.creditoUrl.replace("https://","")}`, fontSize:7, color:"#888"},{text:`${pag}/${tot}`, width:30, alignment:"right", fontSize:7, color:"#888"}], margin:[40,15,40,0]}),
+        info:{title: nome.replace(/-/g," "), author: E.aluno.nome}
+      };
+      pdfMake.createPdf(doc).download(arquivo);
     } catch(e){
       console.error(e);
-      // plano B: janela de impressão do navegador ("Salvar como PDF")
-      window.print();
+      toast("Não foi possível gerar o PDF agora. Tente novamente.");
     }
   }
 
