@@ -1,0 +1,195 @@
+(function(){
+  const C = window.CURSO;
+  const $ = (s,el=document)=>el.querySelector(s), $$=(s,el=document)=>Array.from(el.querySelectorAll(s));
+  const app = $("#app");
+  const DIA = 864e5;
+  let D = null, senha = sessionStorage.getItem("apoc_admin") || "";
+  const F = {periodo:"30", cidade:"", turma:"", busca:"", ordem:"ultimo_acesso", desc:true};
+
+  function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function dt(s){ const d = new Date(s); return isNaN(d) ? null : d; }
+  function fmt(s){ const d=dt(s); return d ? d.toLocaleDateString("pt-BR") : "—"; }
+  function dias(s){ const d=dt(s); return d ? Math.floor((Date.now()-d)/DIA) : 9999; }
+  function cidadeDe(a){ return a.cidade ? `${a.cidade}${a.uf?"/"+a.uf:""}` : "Não informada"; }
+
+  if(API.modoDemo) $("#aviso-demo").classList.remove("oculto");
+
+  // dica (tooltip) compartilhada
+  const dica = $("#dica");
+  document.addEventListener("mousemove", e=>{
+    const t = e.target.closest("[data-dica]");
+    if(!t){ dica.style.display="none"; return; }
+    dica.textContent = t.dataset.dica; dica.style.display="block";
+    dica.style.left = Math.min(e.clientX+12, innerWidth-dica.offsetWidth-8)+"px"; dica.style.top=(e.clientY-36)+"px";
+  });
+
+  function telaLogin(msg){
+    app.innerHTML = `<div class="cartao" style="max-width:420px;margin:40px auto">
+      <h2>Acesso restrito</h2><form id="f"><div class="campo"><label>Senha do administrador</label><input type="password" name="s" required autofocus></div>
+      <div class="erro">${esc(msg||"")}</div><button class="btn btn-pri" style="width:100%">Entrar</button></form></div>`;
+    $("#f").onsubmit = e=>{ e.preventDefault(); senha = e.target.s.value; carregar(); };
+  }
+
+  async function carregar(){
+    app.innerHTML = `<p style="text-align:center;margin-top:60px">Carregando dados…</p>`;
+    const r = await API.chamar("admin", {senha});
+    if(!r.ok){ sessionStorage.removeItem("apoc_admin"); return telaLogin(r.erro); }
+    sessionStorage.setItem("apoc_admin", senha);
+    D = r; $("#btn-atualizar").classList.remove("oculto"); $("#btn-sair").classList.remove("oculto");
+    render();
+  }
+  $("#btn-atualizar").onclick = carregar;
+  $("#btn-sair").onclick = ()=>{ sessionStorage.removeItem("apoc_admin"); senha=""; D=null; $("#btn-atualizar").classList.add("oculto"); $("#btn-sair").classList.add("oculto"); telaLogin(); };
+
+  function filtrados(){
+    return D.alunos.filter(a=>
+      (!F.cidade || cidadeDe(a)===F.cidade) &&
+      (!F.turma || (a.turma||a.igreja||"—")===F.turma) &&
+      (!F.busca || (a.nome+" "+a.email+" "+a.telefone).toLowerCase().includes(F.busca.toLowerCase())));
+  }
+
+  function render(){
+    const todos = D.alunos;
+    const cidades = [...new Set(todos.map(cidadeDe))].sort();
+    const turmas = [...new Set(todos.map(a=>a.turma||a.igreja||"—"))].sort();
+    const A = filtrados(), ids = new Set(A.map(a=>a.id));
+    const per = Number(F.periodo);
+    const R = D.respostas.filter(r=>ids.has(r.id_aluno));
+    const X = D.acessos.filter(x=>ids.has(x.id_aluno) && dias(x.data) < per);
+
+    const ativos7 = A.filter(a=>dias(a.ultimo_acesso)<7).length;
+    const ativosP = new Set(X.map(x=>x.id_aluno)).size;
+    const novos = A.filter(a=>dias(a.data_cadastro)<per).length;
+    const formados = A.filter(a=>Number(a.licoes_concluidas)>=C.totalLicoes).length;
+    const concl = R.filter(r=>r.concluida==="SIM").length;
+    const media = A.length ? (A.reduce((s,a)=>s+Number(a.licoes_concluidas||0),0)/A.length).toFixed(1) : "0";
+
+    // funil por lição
+    const funil = C.sumario.map((t,i)=>{
+      const n=i+1;
+      const ini = new Set(R.filter(r=>Number(r.licao)===n).map(r=>r.id_aluno).concat(D.acessos.filter(x=>ids.has(x.id_aluno)&&Number(x.licao)===n).map(x=>x.id_aluno))).size;
+      const fim = R.filter(r=>Number(r.licao)===n && r.concluida==="SIM").length;
+      return {n,t,ini,fim};
+    });
+    const maxF = Math.max(1, ...funil.map(f=>f.ini));
+
+    // inscrições por dia
+    const nd = Math.min(per, 90), cont = Array(nd).fill(0);
+    A.forEach(a=>{ const k = dias(a.data_cadastro); if(k<nd) cont[nd-1-k]++; });
+    const maxC = Math.max(1, ...cont);
+
+    // por cidade
+    const porCid = {};
+    A.forEach(a=>{ const c=cidadeDe(a); const o=porCid[c]||(porCid[c]={c,n:0,at:0,lic:0}); o.n++; if(dias(a.ultimo_acesso)<7) o.at++; o.lic+=Number(a.licoes_concluidas||0); });
+    const cid = Object.values(porCid).sort((a,b)=>b.n-a.n);
+
+    // por turma / igreja
+    const porT = {};
+    A.forEach(a=>{ const t=a.turma||a.igreja||"—"; const o=porT[t]||(porT[t]={t,n:0,f:0}); o.n++; if(Number(a.licoes_concluidas)>=C.totalLicoes) o.f++; });
+    const tur = Object.values(porT).sort((a,b)=>b.n-a.n);
+
+    // dispositivos e eventos
+    const disp = {}; X.forEach(x=>{ if(x.evento==="abriu_licao") disp[x.dispositivo||"?"]=(disp[x.dispositivo||"?"]||0)+1; });
+    const ev = {audio:0, pdf:0}; X.forEach(x=>{ if(ev[x.evento]!==undefined) ev[x.evento]++; });
+
+    // precisam de atenção
+    const parados = A.filter(a=>dias(a.ultimo_acesso)>=7 && Number(a.licoes_concluidas)<C.totalLicoes).sort((a,b)=>dias(a.ultimo_acesso)-dias(b.ultimo_acesso));
+
+    // tabela
+    const lista = A.slice().sort((a,b)=>{
+      let x=a[F.ordem], y=b[F.ordem];
+      if(["licao_atual","licoes_concluidas"].includes(F.ordem)){ x=Number(x)||0; y=Number(y)||0; }
+      return (x>y?1:x<y?-1:0) * (F.desc?-1:1);
+    });
+
+    app.innerHTML = `
+      <div class="filtros" style="margin-top:16px">
+        <b style="font-size:.9rem">Filtros:</b>
+        <select id="f-per"><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="3650">Todo o período</option></select>
+        <select id="f-cid"><option value="">Todas as cidades</option>${cidades.map(c=>`<option ${c===F.cidade?"selected":""}>${esc(c)}</option>`).join("")}</select>
+        <select id="f-tur"><option value="">Todas as igrejas/turmas</option>${turmas.map(c=>`<option ${c===F.turma?"selected":""}>${esc(c)}</option>`).join("")}</select>
+        <input id="f-busca" placeholder="Buscar nome, e-mail, telefone" value="${esc(F.busca)}" style="flex:1;min-width:180px">
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><div class="v">${A.length}</div><div class="l">Inscritos</div></div>
+        <div class="kpi"><div class="v">${novos}</div><div class="l">Novos no período</div></div>
+        <div class="kpi"><div class="v">${ativos7}</div><div class="l">Ativos nos últimos 7 dias</div></div>
+        <div class="kpi"><div class="v">${ativosP}</div><div class="l">Estudaram no período</div></div>
+        <div class="kpi"><div class="v">${concl}</div><div class="l">Lições concluídas (total)</div></div>
+        <div class="kpi"><div class="v">${media}</div><div class="l">Média de lições por aluno</div></div>
+        <div class="kpi"><div class="v">${formados}</div><div class="l">Concluíram o curso</div></div>
+        <div class="kpi"><div class="v">${parados.length}</div><div class="l">Parados há 7+ dias</div></div>
+      </div>
+
+      <div class="grade">
+        <div class="cartao">
+          <h3>Onde estão no curso</h3><p class="dica">Alunos que abriram e que concluíram cada lição</p>
+          <div class="legenda"><span><i style="background:var(--lavanda)"></i>Abriram</span><span><i style="background:var(--roxo)"></i>Concluíram</span></div>
+          ${funil.map(f=>`<div class="hb" data-dica="Lição ${f.n} · ${f.t}: ${f.ini} abriram, ${f.fim} concluíram">
+            <span class="num" style="text-align:left">${f.n}</span>
+            <div class="trilho"><div class="ini" style="width:${f.ini/maxF*100}%"></div><div class="fim" style="width:${f.fim/maxF*100}%"></div></div>
+            <span class="num">${f.fim} / ${f.ini}</span></div>`).join("")}
+        </div>
+        <div style="display:grid;gap:16px;align-content:start">
+          <div class="cartao">
+            <h3>Novas inscrições por dia</h3><p class="dica">Últimos ${nd} dias</p>
+            <div class="cols">${cont.map((c,i)=>{ const d=new Date(Date.now()-(nd-1-i)*DIA); return `<div style="height:${c/maxC*100}%" data-dica="${d.toLocaleDateString("pt-BR")}: ${c} inscrição(ões)"></div>`; }).join("")}</div>
+            <div class="eixo"><span>${new Date(Date.now()-(nd-1)*DIA).toLocaleDateString("pt-BR")}</span><span>hoje</span></div>
+          </div>
+          <div class="cartao">
+            <h3>Uso no período</h3>
+            <p style="margin:6px 0">📱 Celular: <b>${disp.celular||0}</b> · 💻 Computador: <b>${disp.computador||0}</b> aberturas de lição</p>
+            <p style="margin:6px 0">🎧 Áudio usado <b>${ev.audio}</b> vezes · 📄 PDFs baixados: <b>${ev.pdf}</b></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grade" style="margin-top:16px">
+        <div class="cartao"><h3>Por cidade</h3><p class="dica">Onde os alunos estão estudando</p>
+          <div class="tab-wrap" style="max-height:300px"><table><tr><th>Cidade</th><th>Alunos</th><th>Ativos 7d</th><th>Média de lições</th></tr>
+          ${cid.map(o=>`<tr><td>${esc(o.c)}</td><td>${o.n}</td><td>${o.at}</td><td>${(o.lic/o.n).toFixed(1)}</td></tr>`).join("")||`<tr><td colspan=4>Sem dados</td></tr>`}</table></div></div>
+        <div class="cartao"><h3>Por igreja / turma</h3><p class="dica">Pelo link com ?turma= ou pelo campo do cadastro</p>
+          <div class="tab-wrap" style="max-height:300px"><table><tr><th>Igreja / turma</th><th>Alunos</th><th>Concluíram o curso</th></tr>
+          ${tur.map(o=>`<tr><td>${esc(o.t)}</td><td>${o.n}</td><td>${o.f}</td></tr>`).join("")||`<tr><td colspan=3>Sem dados</td></tr>`}</table></div></div>
+      </div>
+
+      <div class="cartao" style="margin-top:16px"><h3>Precisam de um contato</h3><p class="dica">Sem acessar há 7 dias ou mais e ainda não terminaram o curso</p>
+        <div class="tab-wrap" style="max-height:320px"><table><tr><th>Nome</th><th>WhatsApp</th><th>Cidade</th><th>Lição atual</th><th>Último acesso</th></tr>
+        ${parados.map(a=>`<tr><td>${esc(a.nome)}</td><td>${wa(a)}</td><td>${esc(cidadeDe(a))}</td><td>${a.licao_atual||"—"}</td><td>${fmt(a.ultimo_acesso)} (${dias(a.ultimo_acesso)} dias)</td></tr>`).join("")||`<tr><td colspan=5>Ninguém parado 🎉</td></tr>`}</table></div></div>
+
+      <div class="cartao" style="margin-top:16px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="flex:1">Todos os alunos (${lista.length})</h3><button class="btn btn-sec btn-peq" id="csv">⬇ Exportar planilha (CSV)</button></div>
+        <div class="tab-wrap"><table><tr>
+          ${[["nome","Nome"],["email","E-mail"],["telefone","WhatsApp"],["cidade","Cidade"],["turma","Igreja/turma"],["data_cadastro","Cadastro"],["licao_atual","Lição atual"],["licoes_concluidas","Concluídas"],["ultimo_acesso","Último acesso"]]
+            .map(([k,t])=>`<th data-ord="${k}">${t}${F.ordem===k?(F.desc?" ▾":" ▴"):""}</th>`).join("")}<th>Situação</th></tr>
+          ${lista.map(a=>{ const d=dias(a.ultimo_acesso); const st = d<7?`<span class="pill ativo">Ativo</span>`:d<15?`<span class="pill morno">Esfriando</span>`:`<span class="pill parado">Parado</span>`;
+            return `<tr><td>${esc(a.nome)}</td><td>${esc(a.email)}</td><td>${wa(a)}</td><td>${esc(cidadeDe(a))}</td><td>${esc(a.turma||a.igreja||"—")}</td><td>${fmt(a.data_cadastro)}</td><td>${a.licao_atual||"—"}</td><td>${a.licoes_concluidas||0}/${C.totalLicoes}</td><td>${fmt(a.ultimo_acesso)}</td><td>${Number(a.licoes_concluidas)>=C.totalLicoes?`<span class="pill ativo">Concluiu</span>`:st}</td></tr>`;}).join("")||`<tr><td colspan=10>Nenhum aluno</td></tr>`}
+        </table></div>
+      </div>
+      <p class="credito">A planilha do Google tem todos os dados completos (abas Alunos, Respostas e Acessos).</p>`;
+
+    $("#f-per").value = F.periodo;
+    $("#f-per").onchange = e=>{ F.periodo=e.target.value; render(); };
+    $("#f-cid").onchange = e=>{ F.cidade=e.target.value; render(); };
+    $("#f-tur").onchange = e=>{ F.turma=e.target.value; render(); };
+    let tb; $("#f-busca").oninput = e=>{ clearTimeout(tb); tb=setTimeout(()=>{ F.busca=e.target.value; render(); const i=$("#f-busca"); i.focus(); i.setSelectionRange(i.value.length,i.value.length); }, 300); };
+    $$("[data-ord]").forEach(th=>th.onclick=()=>{ F.desc = F.ordem===th.dataset.ord ? !F.desc : true; F.ordem=th.dataset.ord; render(); });
+    $("#csv").onclick = ()=>csv(lista);
+  }
+
+  function wa(a){
+    let n = String(a.telefone||"").replace(/\D/g,""); if(!n) return "—";
+    if(n.length<=11) n = "55"+n;
+    const msg = encodeURIComponent(`Olá, ${String(a.nome).split(" ")[0]}! Tudo bem? Vi que você começou o estudo “Apocalipse: Revelações de Esperança”. Posso ajudar em alguma coisa?`);
+    return `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${msg}">${esc(a.telefone)}</a>`;
+  }
+  function csv(lista){
+    const cols = ["nome","email","telefone","cidade","uf","igreja","turma","data_cadastro","licao_atual","licoes_concluidas","ultimo_acesso","aceite_lgpd","data_aceite"];
+    const linhas = [cols.join(";")].concat(lista.map(a=>cols.map(c=>`"${String(a[c]??"").replace(/"/g,'""')}"`).join(";")));
+    const b = new Blob(["﻿"+linhas.join("\n")], {type:"text/csv;charset=utf-8"});
+    const l = document.createElement("a"); l.href = URL.createObjectURL(b); l.download = `alunos-apocalipse-${new Date().toISOString().slice(0,10)}.csv`; l.click();
+  }
+
+  senha ? carregar() : telaLogin();
+})();

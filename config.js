@@ -1,0 +1,23 @@
+/*
+ * CONFIGURAÇÕES DO SITE — edite só este arquivo.
+ */
+window.CONFIG = {
+  // Endereço do Apps Script (Implantar > Nova implantação > App da Web).
+  // Vazio = modo demonstração: tudo fica salvo só neste navegador.
+  API_URL: "https://script.google.com/macros/s/AKfycbyLvh5p-zyjGEmzzSeM3SswP66ReuFv35H4kYbZAi2kcTlgWz51pVg8G5Mq5mnefSYzQg/exec",
+
+  // Termo LGPD: nome de quem cuida do site (opcional) e e-mail para pedidos dos alunos (obrigatório pela LGPD).
+  RESPONSAVEL_NOME: "",
+  CONTATO_EMAIL: "[e-mail de contato]",
+
+  // WhatsApp para "Quero falar com um instrutor" (só números, com DDI e DDD). Vazio = esconde o botão.
+  WHATSAPP_INSTRUTOR: "",
+
+  // Quando mostrar o comentário de cada pergunta:
+  // "apos_responder" = aparece depois que a pessoa responde (ou clica em "Ver comentário")
+  // "sempre"         = sempre visível, como no caderno impresso
+  MOSTRAR_COMENTARIO: "apos_responder",
+
+  // Versão do termo LGPD (mude quando alterar o texto do termo).
+  VERSAO_TERMO: "1.0"
+};
