@@ -195,3 +195,5 @@ textarea{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:1
 .janela-biblia .versiculo p{margin:0 0 .6em}
 .janela-biblia .versiculo .cap{font-family:var(--sans);font-weight:700;color:var(--roxo);font-size:.9rem;margin:.8em 0 .2em}
 .janela-biblia .modal{max-height:80vh}
+.outras-versoes{margin-top:14px;padding-top:12px;border-top:1px dashed var(--linha)}
+.outras-versoes .dica{margin:6px 0 0}

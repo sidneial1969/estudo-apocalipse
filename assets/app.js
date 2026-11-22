@@ -467,12 +467,22 @@
     } else {
       corpo = `<p>Texto não disponível para esta referência.</p>`;
     }
+    // link para a Bíblia Online (primeiro trecho da referência), para comparar versões
+    let linkOutras = "";
+    if(lista && lista.length){
+      const [cap0] = lista[0], doCap = lista.filter(x=>x[0]===cap0);
+      const r0 = `${cap0}:${doCap[0][1]}` + (doCap.length>1 ? `-${doCap[doCap.length-1][1]}` : "");
+      const a0 = window.Biblia && Biblia.analisar(r0);
+      if(a0) linkOutras = a0.ara;
+    }
     const m = modal(`<h3>${esc(ref)}</h3><div class="versiculo" id="vers">${corpo}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px">
         ${lista?`<button class="btn btn-sec btn-peq" id="ouvir-v">🔊 Ouvir</button>`:""}
         <button class="btn btn-pri btn-peq" id="voltar-v">← Voltar ao estudo</button>
       </div>
-      <p class="dica" style="margin-top:12px">Tradução: Bíblia Livre (licença Creative Commons BY 3.0 BR).</p>`);
+      <p class="dica" style="margin-top:12px">Tradução: Bíblia Livre (licença Creative Commons BY 3.0 BR).</p>
+      ${linkOutras ? `<div class="outras-versoes"><a class="btn btn-sec btn-peq" href="${linkOutras}" target="_blank" rel="noopener">📖 Comparar com outras versões (ARA, NVI…) ↗</a>
+        <p class="dica">Abre a Bíblia Online em <b>outra aba</b>. Para voltar ao estudo, é só fechar essa aba.</p></div>` : ""}`);
     m.classList.add("janela-biblia");
     // o botão "voltar" do celular fecha a janela em vez de sair da lição
     try{ history.pushState({janela:1}, ""); }catch(e){}
