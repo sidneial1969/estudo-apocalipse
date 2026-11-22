@@ -83,7 +83,10 @@
     async chamar(acao, dados){
       if(!window.CONFIG.API_URL) return demo[acao](dados||{});
       try { return await remoto(acao, dados||{}); }
-      catch(e){ return {ok:false, erro:"Sem conexão. Suas respostas ficam salvas neste aparelho e serão enviadas depois.", offline:true}; }
+      catch(e){
+        if(acao==="admin") return {ok:false, offline:true, erro:"Não foi possível conectar à planilha (Apps Script). Verifique a internet e se a implantação do Apps Script está com “Quem pode acessar: Qualquer pessoa”."};
+        return {ok:false, erro:"Sem conexão. Suas respostas ficam salvas neste aparelho e serão enviadas depois.", offline:true};
+      }
     }
   };
 })();
