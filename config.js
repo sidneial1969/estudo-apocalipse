@@ -8,7 +8,8 @@ window.CONFIG = {
 
   // Termo LGPD: nome de quem cuida do site (opcional) e e-mail para pedidos dos alunos (obrigatório pela LGPD).
   RESPONSAVEL_NOME: "",
-  CONTATO_EMAIL: "[e-mail de contato]",
+  CONTATO_EMAIL: "sidneial@yahoo.com.br",
+  CONTATO_ASSUNTO: "Estudo do Apocalipse",
 
   // WhatsApp para "Quero falar com um instrutor" (só números, com DDI e DDD). Vazio = esconde o botão.
   WHATSAPP_INSTRUTOR: "",

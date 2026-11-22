@@ -97,7 +97,7 @@
       <h3>Termo de Consentimento para Tratamento de Dados Pessoais</h3>
       <p class="dica">Lei nº 13.709/2018 — Lei Geral de Proteção de Dados (LGPD) · versão ${esc(CFG.VERSAO_TERMO)}</p>
       <h4>1. Quem guarda os seus dados</h4>
-      <p>Os dados são guardados pelo responsável por este site de estudo bíblico${CFG.RESPONSAVEL_NOME?` (${esc(CFG.RESPONSAVEL_NOME)})`:""}, que pode ser contatado pelo e-mail ${esc(CFG.CONTATO_EMAIL)}.</p>
+      <p>Os dados são guardados pelo responsável por este site de estudo bíblico${CFG.RESPONSAVEL_NOME?` (${esc(CFG.RESPONSAVEL_NOME)})`:""}, que pode ser contatado pelo e-mail ${emailContato()}.</p>
       <h4>2. Quais dados coletamos</h4>
       <p>Nome, e-mail, telefone/WhatsApp, cidade e estado, igreja ou instrutor (opcional), as respostas que você registrar nas lições, seu progresso no curso e registros de acesso (data, lição acessada e tipo de aparelho).</p>
       <h4>3. Para que usamos</h4>
@@ -109,10 +109,14 @@
       <h4>6. Por quanto tempo</h4>
       <p>Enquanto você participar do curso ou até que solicite a exclusão.</p>
       <h4>7. Seus direitos</h4>
-      <p>Você pode, a qualquer momento, pedir acesso, correção, exclusão dos seus dados ou revogar este consentimento pelo e-mail ${esc(CFG.CONTATO_EMAIL)}.</p>
+      <p>Você pode, a qualquer momento, pedir acesso, correção, exclusão dos seus dados ou revogar este consentimento pelo e-mail ${emailContato()}.</p>
       <h4>8. Declaração</h4>
       <p>Ao marcar a caixa de aceite, declaro que li e concordo com este termo e autorizo este site a guardar e utilizar meus dados pessoais para as finalidades descritas acima.</p>
     </div>`;
+  }
+  function emailContato(){
+    const assunto = CFG.CONTATO_ASSUNTO || "Estudo do Apocalipse";
+    return `<a href="mailto:${esc(CFG.CONTATO_EMAIL)}?subject=${encodeURIComponent(assunto)}">${esc(CFG.CONTATO_EMAIL)}</a> (no assunto, escreva: <b>${esc(assunto)}</b>)`;
   }
   function modal(html){
     const f = document.createElement("div"); f.className="modal-fundo";
