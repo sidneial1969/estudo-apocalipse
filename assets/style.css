@@ -188,3 +188,10 @@ textarea{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:1
 @media(max-width:560px){.relacionar{grid-template-columns:1fr}.rel-esq{display:flex;flex-wrap:wrap;gap:0 14px;background:var(--lavanda-cl);border-radius:8px;padding:4px 10px}}
 .pdf .pdf-ops{display:grid;grid-template-columns:repeat(var(--cols,1),1fr);gap:0 10px}
 .pdf .pdf-rel{display:grid;grid-template-columns:1fr 2.2fr;gap:10px}
+
+/* Janela da Bíblia */
+.cit{border:0;background:none;padding:0;font:inherit;color:var(--roxo);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+.cit:hover{color:var(--roxo-esc);background:var(--lavanda-cl);border-radius:3px}
+.janela-biblia .versiculo p{margin:0 0 .6em}
+.janela-biblia .versiculo .cap{font-family:var(--sans);font-weight:700;color:var(--roxo);font-size:.9rem;margin:.8em 0 .2em}
+.janela-biblia .modal{max-height:80vh}

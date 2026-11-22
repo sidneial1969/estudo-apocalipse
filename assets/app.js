@@ -49,7 +49,7 @@
     $("#topo-usuario").textContent = E.aluno ? E.aluno.nome.split(" ")[0] : "";
     $("#btn-sair").classList.toggle("oculto", !E.aluno);
   }
-  const CREDITO = () => `<p class="credito">${esc(C.credito)} <a href="${C.creditoUrl}" target="_blank" rel="noopener">${C.creditoUrl.replace("https://","")}</a>.<br>Texto bíblico da janela de consulta: Almeida (domínio público).</p>`;
+  const CREDITO = () => `<p class="credito">${esc(C.credito)} <a href="${C.creditoUrl}" target="_blank" rel="noopener">${C.creditoUrl.replace("https://","")}</a>.<br>Textos bíblicos da janela de consulta: Bíblia Livre (Creative Commons BY 3.0 BR).</p>`;
 
   // ---------------- Rotas ----------------
   function rota(){
@@ -306,14 +306,14 @@
         <button class="btn btn-sec btn-peq" id="btn-pdf">📄 PDF</button>
       </div></div>
       <main class="container">
-        <section class="intro" id="intro">${L.intro.map(p=>`<p>${esc(p)}</p>`).join("")}</section>
+        <section class="intro" id="intro">${L.intro.map(p=>`<p>${comCitacoes(esc(p))}</p>`).join("")}</section>
         <div class="acoes-p"><button class="btn btn-sec btn-peq" data-ouvir="intro">🔊 Ouvir introdução</button></div>
         ${L.perguntas.map(q=>{
           const ok = respondida(q, P.respostas);
           return `<article class="pergunta ${ok?"respondida":""}" id="p${q.n}">
             <div class="enun"><span class="n">${q.n}</span><span class="q">${enunciado(q)}</span></div>
             <div class="resp">${htmlResposta(q, P.respostas)}</div>
-            <div class="coment ${sempre||ok?"":"oculto"}" id="c${q.n}">${q.comentario.map(p=>`<p>${esc(p)}</p>`).join("")}</div>
+            <div class="coment ${sempre||ok?"":"oculto"}" id="c${q.n}">${q.comentario.map(p=>`<p>${comCitacoes(esc(p))}</p>`).join("")}</div>
             <div class="acoes-p">
               <button class="btn btn-sec btn-peq" data-ouvir="${q.n}">🔊 Ouvir</button>
               ${sempre?"":`<button class="btn btn-sec btn-peq ${ok?"oculto":""}" data-vercom="${q.n}">💬 Ver comentário</button>`}
@@ -380,7 +380,6 @@
     }
 
     // referências bíblicas
-    $$(".ref").forEach(b=>b.onclick=()=>abrirReferencia(b.dataset.ref));
 
     // áudio
     const blocos = {
@@ -440,25 +439,60 @@
   }
   function autoAltura(t){ t.style.height="auto"; t.style.height = Math.max(t.scrollHeight, 42)+"px"; }
 
-  // ---------------- Janela da Bíblia ----------------
-  async function abrirReferencia(ref){
-    const a = Biblia.analisar(ref);
-    const m = modal(`<h3>${esc(ref)}</h3><p class="dica">Tradução: Almeida (domínio público)</p><div class="versiculo" id="vers">Carregando…</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
-        <button class="btn btn-sec btn-peq" id="ouvir-v">🔊 Ouvir</button>
-        ${a?`<a class="btn btn-sec btn-peq" target="_blank" rel="noopener" href="${a.ara}">Ler na Bíblia Online (ARA) ↗</a>`:""}
-      </div>`);
-    try{
-      const {dados} = await Biblia.buscar(ref);
-      const v = $("#vers", m);
-      v.innerHTML = (dados.verses||[]).map(x=>`<sup>${x.verse}</sup>${esc(x.text.trim())}`).join(" ");
-      $("#ouvir-v", m).onclick = e=>Leitor.alternar([{el:v, texto:ref+". "+v.textContent.replace(/\d+/g," ")}], e.target);
-      m.addEventListener("click", ()=>{ if(!document.body.contains(m)) Leitor.parar(); });
-    } catch(e){
-      $("#vers", m).innerHTML = `<p>Não foi possível carregar o texto agora. Toque em <b>“Ler na Bíblia Online”</b> para abrir a passagem.</p>`;
-      $("#ouvir-v", m).classList.add("oculto");
-    }
+  // ---------------- Janela da Bíblia (texto já incluído no site) ----------------
+  // Mesmo padrão usado para montar data/biblia.js: acha citações como "Ap 7:15; 11:19" nos textos
+  const LIV_RE = "(?:[1-3]\\s?)?[A-ZÁÉÍÓÚÊÂÔ][a-záéíóúêâôãõç]{0,13}";
+  const CIT_RE = new RegExp("(?<![\\wÀ-ÿ])(" + LIV_RE + "\\s\\d+:\\d+[\\d,\\s\\-–]*(?:[–-]\\d+:\\d+)?(?:;\\s*(?:" + LIV_RE + "\\s)?\\d+:\\d+[\\d,\\s\\-–]*(?:[–-]\\d+:\\d+)?)*)", "g");
+  function refsBiblia(){ return (window.BIBLIA && window.BIBLIA.refs) || {}; }
+  // transforma citações em botões que abrem a janela (o texto continua idêntico)
+  function comCitacoes(html){
+    const R = refsBiblia();
+    return html.replace(CIT_RE, (m)=>{
+      const chave = m.trim().replace(/[.,;\s]+$/, "");
+      if(!R[chave]) return m;
+      const resto = m.slice(m.indexOf(chave) + chave.length);
+      return `<button type="button" class="cit" data-ref="${esc(chave)}">${chave}</button>${resto}`;
+    });
   }
+  function abrirReferencia(ref){
+    const lista = refsBiblia()[ref];
+    let corpo, fala = "";
+    if(lista && lista.length){
+      let atual = "", partes = [];
+      lista.forEach(([cap, v, t])=>{
+        if(cap !== atual){ partes.push(`${atual?"</p>":""}<p class="cap">${esc(cap)}</p><p>`); atual = cap; fala += ` ${cap}. `; }
+        partes.push(`<sup>${v}</sup>${esc(t)} `); fala += t + " ";
+      });
+      corpo = partes.join("") + "</p>";
+    } else {
+      corpo = `<p>Texto não disponível para esta referência.</p>`;
+    }
+    const m = modal(`<h3>${esc(ref)}</h3><div class="versiculo" id="vers">${corpo}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px">
+        ${lista?`<button class="btn btn-sec btn-peq" id="ouvir-v">🔊 Ouvir</button>`:""}
+        <button class="btn btn-pri btn-peq" id="voltar-v">← Voltar ao estudo</button>
+      </div>
+      <p class="dica" style="margin-top:12px">Tradução: Bíblia Livre (licença Creative Commons BY 3.0 BR).</p>`);
+    m.classList.add("janela-biblia");
+    // o botão "voltar" do celular fecha a janela em vez de sair da lição
+    try{ history.pushState({janela:1}, ""); }catch(e){}
+    let fechada = false;
+    const fechar = (viaVoltar)=>{
+      if(fechada) return; fechada = true;
+      Leitor.parar(); m.remove(); window.removeEventListener("popstate", aoVoltar);
+      if(!viaVoltar && history.state && history.state.janela) history.back();
+    };
+    const aoVoltar = ()=>fechar(true);
+    window.addEventListener("popstate", aoVoltar);
+    $("#voltar-v", m).onclick = ()=>fechar(false);
+    m.addEventListener("click", e=>{ if(e.target===m || e.target.classList.contains("fecha")){ e.stopPropagation(); fechar(false); } }, true);
+    if(lista) $("#ouvir-v", m).onclick = e=>Leitor.alternar([{el:$("#vers", m), texto: ref.replace(/(\d+):/g,"capítulo $1, versículo ") + ". " + fala}], e.target);
+  }
+  // qualquer botão de referência ou citação abre a janela
+  document.addEventListener("click", e=>{
+    const b = e.target.closest(".ref, .cit");
+    if(b && b.dataset.ref){ e.preventDefault(); abrirReferencia(b.dataset.ref); }
+  });
 
   // ---------------- Leitura em áudio ----------------
   const Leitor = {
