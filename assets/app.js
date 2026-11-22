@@ -49,7 +49,7 @@
     $("#topo-usuario").textContent = E.aluno ? E.aluno.nome.split(" ")[0] : "";
     $("#btn-sair").classList.toggle("oculto", !E.aluno);
   }
-  const CREDITO = () => `<p class="credito">${esc(C.credito)} <a href="${C.creditoUrl}" target="_blank" rel="noopener">${C.creditoUrl.replace("https://","")}</a>.<br>Textos bíblicos da janela de consulta: Bíblia Livre (Creative Commons BY 3.0 BR).</p>`;
+  const CREDITO = () => `<p class="credito">${esc(C.credito)} <a href="${C.creditoUrl}" target="_blank" rel="noopener">${C.creditoUrl.replace("https://","")}</a>.<br>Diagramas dos Recursos adicionais: © Casa Publicadora Brasileira.<br>Textos bíblicos da janela de consulta: Bíblia Livre (Creative Commons BY 3.0 BR).</p>`;
 
   // ---------------- Rotas ----------------
   function rota(){
@@ -62,6 +62,7 @@
     if(pag==="entrar") return telaEntrar();
     if(!E.aluno) return telaInicio();
     if(pag==="apresentacao") return telaApresentacao();
+    if(pag==="recursos") return telaRecursos();
     if(pag==="licao" && C.licoes[arg]) return telaLicao(Number(arg));
     return telaPainel();
   }
@@ -209,6 +210,7 @@
           return `<a class="item-licao ${p&&p.concluida?"feita":""} ${disp?"":"bloq"}" href="#/licao/${n}"><span class="num">${n}</span><span class="tit">${esc(t)}</span><span class="st">${st}</span></a>`;
         }).join("")}
       </div>
+      <a class="item-licao item-recursos" href="#/recursos" style="margin-top:10px"><span class="num">❖</span><span class="tit">Recursos adicionais<small>Diagramas, tabelas e quadros do caderno</small></span><span class="st">9 páginas</span></a>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
         <button class="btn btn-sec" id="pdf-todas">📄 Baixar todas as minhas lições (PDF)</button>
         ${CFG.WHATSAPP_INSTRUTOR?`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${CFG.WHATSAPP_INSTRUTOR}?text=${encodeURIComponent("Olá! Estou fazendo o estudo Apocalipse: Revelações de Esperança e gostaria de conversar com um instrutor.")}">💬 Falar com um instrutor</a>`:""}
@@ -233,6 +235,70 @@
       <p style="text-align:center"><a class="btn btn-pri" href="#/licao/1">Começar a Lição 1 →</a></p>${CREDITO()}</div>`;
     $("#ouvir-tudo").onclick = ()=> Leitor.alternar($$("#ap p").map(el=>({el, texto:el.textContent})), $("#ouvir-tudo"));
   }
+
+  // ---------------- Recursos adicionais ----------------
+  function telaRecursos(){
+    app.innerHTML = `${cabecalho("❖", "Recursos adicionais")}
+      <div class="ferramentas"><div class="in"><a class="btn btn-sec btn-peq" href="#/painel">← Lições</a><span class="esp"></span></div></div>
+      <div class="container">
+        <p class="dica">Diagramas e quadros que acompanham o caderno de estudos. Toque em uma página para ampliar.</p>
+        <div class="grade-recursos">${C.recursos.map((r,i)=>`
+          <button class="rec-card" data-rec="${i}">
+            <img src="recursos/mini-${r.pagina}.jpg" alt="${esc(r.titulo)}" loading="lazy">
+            <span class="rec-tit">${esc(r.titulo)}</span><span class="rec-pag">p. ${r.pagina}</span>
+          </button>`).join("")}</div>
+        ${CREDITO()}
+      </div>`;
+    $$(".rec-card").forEach(b=>b.onclick=()=>abrirRecurso(Number(b.dataset.rec)));
+    evento("recursos");
+  }
+  function abrirRecurso(i){
+    let idx = i, zoom = 1;
+    const f = document.createElement("div"); f.className = "visor";
+    f.innerHTML = `<div class="visor-topo">
+        <button class="btn btn-dourado btn-peq" data-a="fechar">← Voltar</button>
+        <span class="visor-tit"></span>
+        <span class="visor-zoom"><button data-a="menos" aria-label="Diminuir">−</button><button data-a="mais" aria-label="Ampliar">+</button></span>
+      </div>
+      <div class="visor-area"><img alt=""></div>
+      <div class="visor-nav"><button data-a="ant" aria-label="Página anterior">‹ Anterior</button><span class="visor-pag"></span><button data-a="prox" aria-label="Próxima página">Próxima ›</button></div>`;
+    document.body.appendChild(f); document.body.style.overflow = "hidden";
+    const img = $("img", f), area = $(".visor-area", f);
+    const mostra = ()=>{
+      const r = C.recursos[idx]; zoom = 1;
+      img.src = `recursos/pagina-${r.pagina}.jpg`; img.alt = r.titulo; img.style.width = "100%";
+      $(".visor-tit", f).textContent = r.titulo; $(".visor-pag", f).textContent = `p. ${r.pagina} · ${idx+1} de ${C.recursos.length}`;
+      $('[data-a="ant"]', f).disabled = idx===0; $('[data-a="prox"]', f).disabled = idx===C.recursos.length-1;
+      area.scrollTo(0,0);
+    };
+    const aplicaZoom = z=>{ zoom = Math.min(4, Math.max(1, z)); img.style.width = (zoom*100)+"%"; };
+    try{ history.pushState({janela:1}, ""); }catch(e){}
+    let fechado = false;
+    const fechar = (viaVoltar)=>{ if(fechado) return; fechado = true; f.remove(); document.body.style.overflow = ""; window.removeEventListener("popstate", aoVoltar); if(!viaVoltar && history.state && history.state.janela) history.back(); };
+    const aoVoltar = ()=>fechar(true);
+    window.addEventListener("popstate", aoVoltar);
+    f.addEventListener("click", e=>{
+      const a = e.target.closest("[data-a]"); if(!a) return;
+      ({fechar:()=>fechar(false), mais:()=>aplicaZoom(zoom+0.5), menos:()=>aplicaZoom(zoom-0.5),
+        ant:()=>{ if(idx>0){ idx--; mostra(); } }, prox:()=>{ if(idx<C.recursos.length-1){ idx++; mostra(); } }})[a.dataset.a]();
+    });
+    img.addEventListener("dblclick", ()=>aplicaZoom(zoom>1 ? 1 : 2.5));
+    mostra();
+  }
+  // "(ver diagrama …, p. 108)" -> abre a página do recurso
+  function comPaginas(html){
+    return html.replace(/\bp\. (1[01]\d)\b/g, (m, pg)=>{
+      const i = (C.recursos||[]).findIndex(r=>r.pagina===Number(pg));
+      return i<0 ? m : `<button type="button" class="cit cit-rec" data-recurso="${i}">${m}</button>`;
+    }).replace(/ e (1[01]\d)\)/g, (m, pg)=>{
+      const i = (C.recursos||[]).findIndex(r=>r.pagina===Number(pg));
+      return i<0 ? m : ` e <button type="button" class="cit cit-rec" data-recurso="${i}">${pg}</button>)`;
+    });
+  }
+  document.addEventListener("click", e=>{
+    const b = e.target.closest("[data-recurso]");
+    if(b){ e.preventDefault(); e.stopPropagation(); abrirRecurso(Number(b.dataset.recurso)); }
+  }, true);
 
   // ---------------- Lição ----------------
   function cabecalho(num, titulo){
@@ -314,14 +380,14 @@
         <button class="btn btn-sec btn-peq" id="btn-pdf">📄 PDF</button>
       </div></div>
       <main class="container">
-        <section class="intro" id="intro">${L.intro.map(p=>`<p>${comCitacoes(esc(p))}</p>`).join("")}</section>
+        <section class="intro" id="intro">${L.intro.map(p=>`<p>${comPaginas(comCitacoes(esc(p)))}</p>`).join("")}</section>
         <div class="acoes-p"><button class="btn btn-sec btn-peq" data-ouvir="intro">🔊 Ouvir introdução</button></div>
         ${L.perguntas.map(q=>{
           const ok = respondida(q, P.respostas);
           return `<article class="pergunta ${ok?"respondida":""}" id="p${q.n}">
             <div class="enun"><span class="n">${q.n}</span><span class="q">${enunciado(q)}</span></div>
             <div class="resp">${htmlResposta(q, P.respostas)}</div>
-            <div class="coment ${sempre||ok?"":"oculto"}" id="c${q.n}">${q.comentario.map(p=>`<p>${comCitacoes(esc(p))}</p>`).join("")}</div>
+            <div class="coment ${sempre||ok?"":"oculto"}" id="c${q.n}">${q.comentario.map(p=>`<p>${comPaginas(comCitacoes(esc(p)))}</p>`).join("")}</div>
             <div class="acoes-p">
               <button class="btn btn-sec btn-peq" data-ouvir="${q.n}">🔊 Ouvir</button>
               ${sempre?"":`<button class="btn btn-sec btn-peq ${ok?"oculto":""}" data-vercom="${q.n}">💬 Ver comentário</button>`}

@@ -38,6 +38,19 @@ window.CURSO = {
     "Felizes Para Sempre"
   ],
 
+  // Recursos adicionais (páginas 104 a 112 do caderno, como imagens)
+  recursos: [
+    {pagina:104, titulo:"Os Dez Mandamentos · O santuário"},
+    {pagina:105, titulo:"Visões de Daniel"},
+    {pagina:106, titulo:"2.300 tardes e manhãs"},
+    {pagina:107, titulo:"Organização do livro do Apocalipse"},
+    {pagina:108, titulo:"As sete igrejas · Os sete selos"},
+    {pagina:109, titulo:"As sete trombetas"},
+    {pagina:110, titulo:"Eventos finais"},
+    {pagina:111, titulo:"As sete pragas · Dom de profecia: critérios bíblicos"},
+    {pagina:112, titulo:"O dom profético"}
+  ],
+
   licoes: {
     "1": {
       "numero": 1,

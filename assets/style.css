@@ -239,3 +239,22 @@ textarea{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:1
 [data-tema="escuro"] .proxima{box-shadow:0 6px 18px rgba(0,0,0,.4)}
 .opcao input[type=radio]{border-radius:50%}
 .dica-multi{font-family:var(--sans);font-size:.82rem;color:var(--suave);margin:0 0 4px;font-style:italic}
+
+/* Recursos adicionais */
+.item-recursos .tit small{display:block;font-weight:400;font-size:.8rem;color:var(--suave)}
+.item-recursos .num{color:#b07a00}
+.grade-recursos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:14px}
+.rec-card{display:flex;flex-direction:column;align-items:stretch;text-align:left;background:#fff;border:1.5px solid transparent;border-radius:12px;padding:8px;box-shadow:0 1px 3px rgba(40,30,90,.08);font-family:var(--sans);color:var(--texto)}
+.rec-card:hover{border-color:var(--lavanda)}
+.rec-card img{width:100%;aspect-ratio:2/3;object-fit:contain;background:#f1eff8;border-radius:6px}
+.rec-tit{font-weight:700;font-size:.88rem;margin-top:8px;line-height:1.25}
+.rec-pag{font-size:.75rem;color:var(--suave)}
+.visor{position:fixed;inset:0;z-index:70;background:#0f0d1a;display:flex;flex-direction:column}
+.visor-topo{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#1b1830;color:#fff}
+.visor-tit{flex:1;font-weight:700;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.visor-zoom button,.visor-nav button{background:#2d2850;color:#fff;border:0;border-radius:8px;min-width:40px;height:38px;font-size:1.1rem;font-weight:700;margin-left:4px;padding:0 12px}
+.visor-nav button[disabled]{opacity:.35}
+.visor-area{flex:1;overflow:auto;touch-action:pan-x pan-y pinch-zoom;-webkit-overflow-scrolling:touch;background:#fff}
+.visor-area img{display:block;width:100%;height:auto;max-width:none}
+.visor-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#1b1830;color:#cfcbe0;font-size:.85rem}
+[data-tema="escuro"] .rec-card{background:var(--sup)}
