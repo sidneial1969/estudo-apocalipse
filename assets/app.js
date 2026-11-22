@@ -272,7 +272,10 @@
     }
     if(pt.tipo==="opcoes"){
       r = r||[];
-      return `<div class="opcoes" style="--cols:${pt.colunas||1}">` + pt.opcoes.map((o,j)=>`<label class="opcao"><input type="checkbox" ${d} data-i="${j}" ${r.includes(j)?"checked":""}><span>${esc(o)}</span></label>`).join("") + `</div>`;
+      const multi = variasRespostas(q);
+      const tipo = multi ? `type="checkbox"` : `type="radio" name="q${q.n}_${i}"`;
+      return (multi ? `<p class="dica-multi">Pode marcar mais de uma alternativa.</p>` : "") +
+        `<div class="opcoes" style="--cols:${pt.colunas||1}">` + pt.opcoes.map((o,j)=>`<label class="opcao"><input ${tipo} ${d} data-i="${j}" ${r.includes(j)?"checked":""}><span>${esc(o)}</span></label>`).join("") + `</div>`;
     }
     if(pt.tipo==="vf"){
       r = r||{};
@@ -288,6 +291,11 @@
     }
     if(pt.tipo==="texto") return `<p class="texto-parte">${esc(pt.texto)}</p>`;
     return "";
+  }
+  // Só permite marcar várias quando a pergunta pede ("Marque/Assinale as alternativas corretas", "duas características"…)
+  function variasRespostas(q){
+    if(/a alternativa correta/i.test(q.instrucao||"")) return false;
+    return /alternativas corretas|marque as|assinale as/i.test(q.instrucao||"") || /\bquais são (as )?(duas|três|quatro)\b/i.test(q.pergunta);
   }
   function htmlResposta(q, R){ return q.partes.map((pt,i)=>htmlParte(q, pt, i, (R||{})[chave(q,i)])).join(""); }
   function enunciado(q){ return esc(q.pergunta) + ` <button class="ref" data-ref="${esc(q.ref)}">${ICONE_LIVRO}${esc(q.ref)}</button>` + (q.instrucao?` <b class="instr">${esc(q.instrucao)}</b>`:""); }

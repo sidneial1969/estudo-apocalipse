@@ -237,3 +237,5 @@ textarea{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:1
 [data-tema="escuro"] .pill.ativo{background:#1d3b2b;color:#8fe0b4}[data-tema="escuro"] .pill.parado{background:#46201d;color:#f3a59d}[data-tema="escuro"] .pill.morno{background:#3f3416;color:#f1d27a}
 [data-tema="escuro"] tr:hover td{background:#211d35}
 [data-tema="escuro"] .proxima{box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.opcao input[type=radio]{border-radius:50%}
+.dica-multi{font-family:var(--sans);font-size:.82rem;color:var(--suave);margin:0 0 4px;font-style:italic}
