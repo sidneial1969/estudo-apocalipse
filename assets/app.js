@@ -62,6 +62,7 @@
     $("#topo-usuario").textContent = E.aluno ? E.aluno.nome.split(" ")[0] : "";
     $("#btn-sair").classList.toggle("oculto", !E.aluno);
   }
+  const ASSINATURA = () => CFG.DESENVOLVEDOR ? `<p class="assinatura-site">Desenvolvimento: ${esc(CFG.DESENVOLVEDOR)} · Versão ${esc(CFG.VERSAO_SITE||"1.0")}${CFG.DATA_VERSAO?` · ${esc(CFG.DATA_VERSAO)}`:""}</p>` : "";
   const CREDITO = () => `<p class="credito">${esc(C.credito)} <a href="${C.creditoUrl}" target="_blank" rel="noopener">${C.creditoUrl.replace("https://","")}</a>.<br>Diagramas dos Recursos adicionais: © Casa Publicadora Brasileira.<br>Textos bíblicos da janela de consulta: Bíblia Livre (Creative Commons BY 3.0 BR).</p>`;
 
   // ---------------- Rotas ----------------
@@ -103,7 +104,7 @@
              ✍️ <b>Responda</b> as perguntas — suas respostas ficam salvas.<br>
              📄 <b>Baixe</b> a lição preenchida em PDF quando quiser.</p>
         </div>
-        ${CREDITO()}
+        ${CREDITO()}${ASSINATURA()}
       </div>`;
   }
 
@@ -245,7 +246,7 @@
         <button class="btn btn-pri btn-peq" id="ouvir-tudo">▶ Ouvir</button>
       </div></div>
       <div class="container"><div class="texto-serif" id="ap">${a.paragrafos.map(p=>`<p>${esc(p)}</p>`).join("")}<p class="assin">${esc(a.assinatura)}</p></div>
-      <p style="text-align:center"><a class="btn btn-pri" href="#/licao/1">Começar a Lição 1 →</a></p>${CREDITO()}</div>`;
+      <p style="text-align:center"><a class="btn btn-pri" href="#/licao/1">Começar a Lição 1 →</a></p>${CREDITO()}${ASSINATURA()}</div>`;
     $("#ouvir-tudo").onclick = ()=> Leitor.alternar($$("#ap p").map(el=>({el, texto:el.textContent})), $("#ouvir-tudo"));
   }
 

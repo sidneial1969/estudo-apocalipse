@@ -20,5 +20,10 @@ window.CONFIG = {
   MOSTRAR_COMENTARIO: "apos_responder",
 
   // Versão do termo LGPD (mude quando alterar o texto do termo).
-  VERSAO_TERMO: "1.0"
+  VERSAO_TERMO: "1.0",
+
+  // Assinatura do site (aparece em letra pequena na capa e na Apresentação)
+  DESENVOLVEDOR: "Sidnei de Almeida",
+  VERSAO_SITE: "1.0",
+  DATA_VERSAO: "novembro de 2026"
 };

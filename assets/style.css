@@ -293,3 +293,4 @@ textarea{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:1
 [data-tema="escuro"] .gab-caixa,[data-tema="escuro"] .correcao.ok,[data-tema="escuro"] .opcao.certa,[data-tema="escuro"] .opcao.faltou,[data-tema="escuro"] .lacuna.certa,[data-tema="escuro"] .vf.certa,[data-tema="escuro"] .rel-item.certa{background:#183526;color:#a6e6c3;border-color:#2c6b48}
 [data-tema="escuro"] .correcao.nao,[data-tema="escuro"] .opcao.errada,[data-tema="escuro"] .lacuna.errada,[data-tema="escuro"] .vf.errada,[data-tema="escuro"] .rel-item.errada{background:#3d1b18;color:#f5b3aa}
 [data-tema="escuro"] .correcao.sugerida{background:#3a3115;color:#f1dc9b}
+.assinatura-site{text-align:center;font-size:.72rem;color:var(--suave);opacity:.8;margin:2px auto 18px;letter-spacing:.02em}
