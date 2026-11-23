@@ -207,7 +207,7 @@
             return `<tr><td>${esc(a.nome)}</td><td>${esc(a.email)}</td><td>${wa(a)}</td><td>${esc(cidadeDe(a))}</td><td>${esc(a.turma||a.igreja||"—")}</td><td>${fmt(a.data_cadastro)}</td><td>${a.licao_atual||"—"}</td><td>${a.licoes_concluidas||0}/${C.totalLicoes}</td><td>${fmt(a.ultimo_acesso)}</td><td>${mediaPct(porAluno[a.id])!==null ? mediaPct(porAluno[a.id])+"%" : "—"}</td><td>${Number(a.licoes_concluidas)>=C.totalLicoes?`<span class="pill ativo">Concluiu</span>`:st}</td></tr>`;}).join("")||`<tr><td colspan=11>Nenhum aluno</td></tr>`}
         </table></div>
       </div>
-      <p class="credito">A planilha do Google tem todos os dados completos (abas Alunos, Respostas e Acessos).</p>`;
+      <p class="credito">A planilha do Google tem todos os dados completos (abas Alunos, Respostas e Acessos).</p>${window.CONFIG && CONFIG.DESENVOLVEDOR ? `<p class="assinatura-site">Desenvolvimento: ${esc(CONFIG.DESENVOLVEDOR)} · Versão ${esc(CONFIG.VERSAO_SITE||"1.0")}${CONFIG.DATA_VERSAO?` · ${esc(CONFIG.DATA_VERSAO)}`:""}</p>` : ""}`;
 
     $("#f-per").value = F.periodo;
     $("#f-per").onchange = e=>{ F.periodo=e.target.value; render(); };
