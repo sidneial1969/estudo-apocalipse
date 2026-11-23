@@ -42,6 +42,19 @@
     gravar();
     const s = $("#status-salvo"); if(s) s.textContent = E.pendentes.length ? "Salvo neste aparelho" : "✓ Respostas salvas";
   }
+  // ---------------- Gabarito (respostas sugeridas, liberadas por lição) ----------------
+  let carregandoGab = null;
+  async function carregarGabarito(forcar){
+    if(!forcar && E.gab && Date.now() - (E.gab.quando||0) < 120000) return E.gab;
+    if(carregandoGab) return carregandoGab;
+    carregandoGab = API.chamar("gabarito", {}).then(r=>{
+      if(r && r.ok){ E.gab = {liberadas:r.liberadas||[], itens:r.itens||{}, quando:Date.now()}; gravar(); }
+      carregandoGab = null; return E.gab;
+    }).catch(()=>{ carregandoGab = null; return E.gab; });
+    return carregandoGab;
+  }
+  const gabLiberado = n => !!(E.gab && (E.gab.liberadas||[]).includes(Number(n)));
+
   function evento(ev, licao){ if(E.aluno) API.chamar("evento", {id:E.aluno.id, evento:ev, licao:licao||"", dispositivo:dispositivo()}); }
 
   // ---------------- Topo / rodapé ----------------
@@ -420,6 +433,7 @@
           <div class="ass"><span>Data:</span><b id="comp-data">${esc(P.compromisso&&P.compromisso.data||"___/___/_____")}</b></div>
           <div class="acoes-p"><button class="btn btn-sec btn-peq" data-ouvir="comp">🔊 Ouvir</button></div>
         </section>`:""}
+        <div id="caixa-gabarito"></div>
         <div class="rodape-licao">
           <button class="btn btn-sec" id="btn-pdf2">📄 Baixar lição em PDF</button>
           <button class="btn btn-pri" id="concluir">${P.concluida?"✓ Lição concluída":"Concluir lição"}</button>
@@ -431,6 +445,42 @@
         ${CREDITO()}
       </main>`;
     evento("abriu_licao", n);
+    let mostrandoGab = false;
+    function caixaGabarito(){
+      const cx = $("#caixa-gabarito"); if(!cx) return;
+      const lib = gabLiberado(n), concl = P.concluida;
+      if(!lib && !concl){ cx.innerHTML = ""; return; }
+      if(!lib){ cx.innerHTML = `<div class="gab-aviso">⏳ As respostas sugeridas desta lição ainda não foram liberadas. Volte mais tarde para conferir.</div>`; return; }
+      if(!concl){ cx.innerHTML = `<div class="gab-aviso">✅ As respostas sugeridas desta lição já estão disponíveis. <b>Conclua a lição</b> para conferir suas respostas.</div>`; return; }
+      const res = Gabarito.corrigirLicao(n, L, P.respostas, E.gab.itens);
+      cx.innerHTML = `<div class="gab-caixa">
+        <div><b>✅ Respostas sugeridas liberadas</b>${res.objetivas ? `<br><span class="gab-placar">Você acertou <b>${res.acertos} de ${res.objetivas}</b> questões objetivas (${res.pct}%).</span>` : ""}</div>
+        <button class="btn ${mostrandoGab?"btn-sec":"btn-pri"}" id="btn-gab">${mostrandoGab?"Ocultar respostas sugeridas":"Ver respostas sugeridas"}</button></div>`;
+      $("#btn-gab").onclick = ()=>{ mostrandoGab = !mostrandoGab; aplicarCorrecao(); caixaGabarito(); if(mostrandoGab){ evento("viu_gabarito", n); $("#p"+L.perguntas[0].n).scrollIntoView({behavior:"smooth", block:"start"}); } };
+    }
+    function aplicarCorrecao(){
+      $$(".correcao").forEach(x=>x.remove());
+      $$(".certa,.errada,.faltou").forEach(x=>x.classList.remove("certa","errada","faltou"));
+      if(!mostrandoGab) return;
+      const res = Gabarito.corrigirLicao(n, L, P.respostas, E.gab.itens);
+      L.perguntas.forEach(q=>q.partes.forEach((pt,i)=>{
+        const c = res.porParte[`${q.n}_${i}`]; if(!c) return;
+        const art = $("#p"+q.n);
+        if(pt.tipo==="opcoes") c.detalhe.forEach((d,j)=>{ const lb = $$(`input[data-q="${q.n}"][data-p="${i}"]`, art)[j].closest(".opcao"); if(d.correta) lb.classList.add(d.marcada?"certa":"faltou"); else if(d.marcada) lb.classList.add("errada"); });
+        if(pt.tipo==="lacunas") $$(`.lacuna[data-p="${i}"]`, art).forEach((inp,j)=>inp.classList.add(c.detalhe[j]?"certa":"errada"));
+        if(pt.tipo==="vf") c.detalhe.forEach((ok,j)=>{ const bt = $(`.vf button[data-p="${i}"][data-i="${j}"]`, art); if(bt) bt.closest(".vf").classList.add(ok?"certa":"errada"); });
+        if(pt.tipo==="relacionar") $$(`select[data-p="${i}"]`, art).forEach((sel,j)=>sel.closest(".rel-item").classList.add(c.detalhe[j]?"certa":"errada"));
+        const div = document.createElement("div");
+        div.className = "correcao " + (c.ok===null ? "sugerida" : c.ok ? "ok" : "nao");
+        div.innerHTML = c.ok===null
+          ? `<b>💡 Resposta sugerida:</b> ${esc(c.texto)}`
+          : c.ok ? `<b>✓ Correta!</b>` : `<b>✗ Resposta correta:</b> ${esc(c.texto)}`;
+        if(c.obs) div.innerHTML += `<div class="gab-obs">${esc(c.obs)}</div>`;
+        const alvo = $(".resp", art); alvo.appendChild(div);
+      }));
+    }
+    caixaGabarito();
+    carregarGabarito(true).then(()=>{ if(location.hash===`#/licao/${n}`) caixaGabarito(); });
     $("#status-salvo").textContent = E.pendentes.includes(n) ? "Salvo neste aparelho" : (Object.keys(P.respostas).length ? "✓ Respostas salvas" : "");
 
     const pergunta = k => L.perguntas.find(q=>q.n===Number(k));
@@ -451,7 +501,7 @@
       if(pt.tipo==="relacionar"){ const r = P.respostas[ch]||{}; if(t.value) r[t.dataset.i]=t.value; else delete r[t.dataset.i]; P.respostas[ch]=r; marcar(k); }
       salvarDepois(n);
     });
-    main.addEventListener("change", e=>{ const k=e.target.dataset.q; if(k) marcar(k); });
+    main.addEventListener("change", e=>{ const k=e.target.dataset.q; if(k){ marcar(k); if(mostrandoGab){ aplicarCorrecao(); caixaGabarito(); } } });
     $$(".vf button").forEach(b=>b.onclick = ()=>{
       const k=b.dataset.q, q=pergunta(k), ch=chave(q, Number(b.dataset.p)), i=b.dataset.i, r=P.respostas[ch]||{};
       r[i] = r[i]===b.dataset.v ? undefined : b.dataset.v; if(!r[i]) delete r[i];
@@ -517,6 +567,7 @@
         P.concluida = true; P.dataConclusao = new Date().toISOString();
         salvarDepois(n); evento("concluiu_licao", n);
         $("#concluir").textContent = "✓ Lição concluída";
+        caixaGabarito();
         const m = modal(`<h3>🎉 Lição ${n} concluída!</h3><p>Parabéns por mais um passo no estudo do Apocalipse.</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
             <button class="btn btn-sec" id="m-pdf">📄 Baixar em PDF</button>
@@ -660,6 +711,8 @@
       layout:{fillColor:()=>ROXO, hLineWidth:()=>0, vLineWidth:()=>0}, pageBreak: primeira ? undefined : "before"});
     out.push({text:[{text:"Aluno(a): "},{text:E.aluno.nome, bold:true},` · ${E.aluno.cidade||""}${E.aluno.uf?"/"+E.aluno.uf:""} · Gerado em ${hoje()}${P.concluida?" · Lição concluída":""}`], fontSize:8, color:"#666", margin:[0,6,0,8]});
     L.intro.forEach(p=>out.push({text:p, bold:true, color:CINZA, margin:[0,0,0,6], alignment:"justify"}));
+    const corr = (P.concluida && gabLiberado(n)) ? Gabarito.corrigirLicao(n, L, R, E.gab.itens) : null;
+    if(corr && corr.objetivas) out.push({text:`Resultado: ${corr.acertos} de ${corr.objetivas} questões objetivas corretas (${corr.pct}%).`, bold:true, color:"#1d6b43", margin:[0,0,0,6]});
     L.perguntas.forEach(q=>{
       const bloco = [{text:[{text:q.n+"  ", bold:true, color:ROXO, fontSize:13},{text:q.pergunta+" ", bold:true},{text:q.ref, italics:true, color:ROXO},(q.instrucao?{text:" "+q.instrucao, bold:true}:"")], margin:[0,10,0,4]}];
       q.partes.forEach((pt,i)=>{
@@ -693,6 +746,13 @@
                                {width:"*", stack:pt.direita.map((o,j)=>itemCaixa(a[j]||"", o))}], columnGap:10});
         }
         if(pt.tipo==="texto") bloco.push({text:pt.texto, margin:[0,2,0,2]});
+        const c = corr && corr.porParte[`${q.n}_${i}`];
+        if(c){
+          const cor = c.ok===null ? "#7a5a00" : c.ok ? "#1d6b43" : "#a3261b";
+          const rot = c.ok===null ? "Resposta sugerida: " : c.ok ? "Correta" : "Incorreta. Resposta correta: ";
+          bloco.push({table:{widths:["*"], body:[[{text:[{text:rot, bold:true}, c.ok===true ? "" : c.texto], color:cor, fontSize:9, margin:[6,3,6,3]}]]},
+            layout:{fillColor:()=> c.ok===null ? "#fff6dd" : c.ok ? "#e6f4ec" : "#fdecea", hLineWidth:()=>0, vLineWidth:()=>0}, margin:[0,3,0,3]});
+        }
       });
       q.comentario.forEach(c=>bloco.push({text:c, margin:[0,4,0,0], alignment:"justify"}));
       out.push({stack:bloco, unbreakable: false});
@@ -755,5 +815,6 @@
   };
   if(API.modoDemo) $("#aviso-demo").classList.remove("oculto");
   if(E.aluno && E.pendentes.length) enviarPendentes();
+  if(E.aluno) carregarGabarito();
   rota();
 })();

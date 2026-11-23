@@ -61,10 +61,26 @@
       if(a){ a.ultimo_acesso = agora(); if(d.licao) a.licao_atual = Math.max(Number(a.licao_atual)||0, Number(d.licao)); }
       dbGravar(db); return {ok:true};
     },
+    gabarito(){
+      let g; try{ g = JSON.parse(localStorage.getItem("apoc_demo_gab")); }catch(e){}
+      g = g || {itens:{}, liberadas:[]};
+      const itens = {}; Object.entries(g.itens).forEach(([k,v])=>{ if(g.liberadas.includes(v.licao)) itens[k]=v; });
+      return {ok:true, liberadas:g.liberadas, itens};
+    },
+    liberar(d){
+      if(d.senha!=="demo") return {ok:false, erro:"Senha incorreta."};
+      let g; try{ g = JSON.parse(localStorage.getItem("apoc_demo_gab")); }catch(e){}
+      g = g || {itens:{}, liberadas:[]};
+      g.liberadas = g.liberadas.filter(x=>x!==Number(d.licao)); if(d.liberar) g.liberadas.push(Number(d.licao)); g.liberadas.sort((a,b)=>a-b);
+      try{ localStorage.setItem("apoc_demo_gab", JSON.stringify(g)); }catch(e){}
+      return {ok:true, liberadas:g.liberadas};
+    },
     admin(d){
       if(d.senha!=="demo") return {ok:false, erro:"Senha incorreta. No modo demonstração a senha é: demo"};
       const db = dbLer();
-      return {ok:true, alunos:db.alunos, respostas:db.respostas.map(r=>({id_aluno:r.id_aluno,licao:r.licao,concluida:r.concluida,data_conclusao:r.data_conclusao,atualizado_em:r.atualizado_em})), acessos:db.acessos.slice(-5000)};
+      let g; try{ g = JSON.parse(localStorage.getItem("apoc_demo_gab")); }catch(e){}
+      g = g || {itens:{}, liberadas:[]};
+      return {ok:true, alunos:db.alunos, respostas:db.respostas.map(r=>({id_aluno:r.id_aluno,licao:r.licao,concluida:r.concluida,data_conclusao:r.data_conclusao,atualizado_em:r.atualizado_em,dados:r.dados})), acessos:db.acessos.slice(-5000), gabarito:g.itens, liberadas:g.liberadas};
     }
   };
 

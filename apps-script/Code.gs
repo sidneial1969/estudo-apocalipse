@@ -10,7 +10,12 @@
  * 5. Implantar > Nova implantação > tipo "App da Web":
  *      Executar como: Eu  ·  Quem pode acessar: Qualquer pessoa
  *    Copie a URL gerada e cole em config.js (API_URL).
- * Para atualizar este código depois: Implantar > Gerenciar implantações > editar (lápis) > Versão: Nova versão.
+ * Para atualizar este código depois: Implantar > Gerenciar implantações > editar (lápis) > Versão: Nova versão
+ * (confira sempre "Quem pode acessar: Qualquer pessoa").
+ *
+ * GABARITO: o arquivo Gabarito.gs (enviado à parte, NÃO fica no GitHub) tem a função importarGabarito(),
+ * que grava as respostas na aba "Gabarito". As respostas podem ser corrigidas direto nessa aba.
+ * Cada lição só aparece para os alunos depois de liberada no painel do administrador.
  */
 
 const SENHA_ADMIN_INICIAL = "troque-esta-senha";
@@ -18,7 +23,8 @@ const SENHA_ADMIN_INICIAL = "troque-esta-senha";
 const ABAS = {
   Alunos:    ["id","data_cadastro","nome","email","telefone","cidade","uf","igreja","turma","aceite_lgpd","data_aceite","versao_termo","ultimo_acesso","licao_atual","licoes_concluidas"],
   Respostas: ["id_aluno","licao","dados","concluida","data_conclusao","atualizado_em"],
-  Acessos:   ["data","id_aluno","licao","evento","dispositivo"]
+  Acessos:   ["data","id_aluno","licao","evento","dispositivo"],
+  Gabarito:  ["codigo","licao","pergunta","tipo","resposta","observacoes"]
 };
 
 function configurar(){
@@ -31,7 +37,24 @@ function configurar(){
   });
   const s1 = ss.getSheetByName("Página1") || ss.getSheetByName("Sheet1");
   if(s1 && ss.getSheets().length>1) ss.deleteSheet(s1);
-  PropertiesService.getScriptProperties().setProperty("SENHA_ADMIN", SENHA_ADMIN_INICIAL);
+  // só define a senha na primeira vez (não sobrescreve a senha já configurada)
+  const props = PropertiesService.getScriptProperties();
+  if(!props.getProperty("SENHA_ADMIN")) props.setProperty("SENHA_ADMIN", SENHA_ADMIN_INICIAL);
+}
+
+// ---------- gabarito ----------
+function liberadas(){
+  try{ return JSON.parse(PropertiesService.getScriptProperties().getProperty("GABARITO_LIBERADAS") || "[]"); }catch(e){ return []; }
+}
+function itensGabarito(filtro){
+  const sh = aba("Gabarito"); if(!sh) return {};
+  const out = {};
+  linhas("Gabarito").forEach(g=>{
+    if(!g.codigo) return;
+    if(filtro && filtro.indexOf(Number(g.licao)) < 0) return;
+    out[g.codigo] = {licao:Number(g.licao), tipo:g.tipo, resposta:String(g.resposta), obs:String(g.observacoes||"")};
+  });
+  return out;
 }
 
 // ---------- utilitários ----------
@@ -66,7 +89,7 @@ function doPost(e){
   lock.waitLock(20000);
   try{
     const d = JSON.parse(e.postData.contents);
-    const acoes = {cadastrar, entrar, salvar, evento, admin};
+    const acoes = {cadastrar, entrar, salvar, evento, admin, gabarito, liberar};
     if(!acoes[d.acao]) return saida({ok:false, erro:"Ação inválida"});
     return saida(acoes[d.acao](d));
   } catch(err){
@@ -130,14 +153,37 @@ function evento(d){
   return {ok:true};
 }
 
-function admin(d){
+function senhaOk(d){
   const senha = PropertiesService.getScriptProperties().getProperty("SENHA_ADMIN");
-  if(!senha || d.senha!==senha) return {ok:false, erro:"Senha incorreta."};
+  return !!senha && d.senha === senha;
+}
+
+function admin(d){
+  if(!senhaOk(d)) return {ok:false, erro:"Senha incorreta."};
   const acessos = linhas("Acessos");
   return {
     ok:true,
     alunos: linhas("Alunos").map(semLinha),
-    respostas: linhas("Respostas").map(r=>({id_aluno:r.id_aluno, licao:r.licao, concluida:r.concluida, data_conclusao:r.data_conclusao, atualizado_em:r.atualizado_em})),
-    acessos: acessos.slice(-5000).map(semLinha)
+    respostas: linhas("Respostas").map(r=>({id_aluno:r.id_aluno, licao:r.licao, concluida:r.concluida, data_conclusao:r.data_conclusao, atualizado_em:r.atualizado_em, dados:r.dados})),
+    acessos: acessos.slice(-5000).map(semLinha),
+    gabarito: itensGabarito(null),
+    liberadas: liberadas()
   };
+}
+
+// público: devolve só as lições cujo gabarito já foi liberado
+function gabarito(d){
+  const lib = liberadas();
+  return {ok:true, liberadas: lib, itens: itensGabarito(lib)};
+}
+
+// admin: libera ou recolhe o gabarito de uma lição
+function liberar(d){
+  if(!senhaOk(d)) return {ok:false, erro:"Senha incorreta."};
+  const n = Number(d.licao); if(!(n>=1 && n<=21)) return {ok:false, erro:"Lição inválida."};
+  let lib = liberadas().filter(x=>x!==n);
+  if(d.liberar) lib.push(n);
+  lib.sort((a,b)=>a-b);
+  PropertiesService.getScriptProperties().setProperty("GABARITO_LIBERADAS", JSON.stringify(lib));
+  return {ok:true, liberadas: lib};
 }

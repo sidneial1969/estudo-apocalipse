@@ -273,3 +273,23 @@ textarea{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:1
 .ir-recursos{border:0;background:var(--lavanda-cl);color:var(--roxo);font-family:var(--sans);font-size:.72rem;font-weight:600;border-radius:20px;padding:1px 8px;margin-left:5px;vertical-align:1px;cursor:pointer;white-space:nowrap}
 .ir-recursos:hover{background:#dcd7ef}
 .bloco-recursos.destaque{border-color:var(--roxo);box-shadow:0 0 0 4px rgba(108,95,181,.25);transition:box-shadow .3s}
+
+/* Gabarito */
+.gab-aviso{background:var(--lavanda-cl);border-radius:12px;padding:12px 16px;margin-top:18px;font-size:.95rem}
+.gab-caixa{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#e6f4ec;border:1.5px solid #9fd3b5;border-radius:14px;padding:14px 16px;margin-top:18px}
+.gab-placar{font-size:.95rem}
+.correcao{margin-top:10px;padding:9px 12px;border-radius:10px;font-family:var(--sans);font-size:.92rem;line-height:1.45}
+.correcao.ok{background:#e6f4ec;color:#1d6b43}
+.correcao.nao{background:#fdecea;color:#8a2016}
+.correcao.sugerida{background:#fff6dd;color:#5c4400}
+.gab-obs{margin-top:4px;font-size:.85rem;opacity:.85}
+.opcao.certa{background:#e6f4ec;box-shadow:inset 3px 0 0 #2f8a5b}
+.opcao.faltou{background:#e6f4ec;box-shadow:inset 3px 0 0 #2f8a5b;opacity:.8}
+.opcao.errada{background:#fdecea;box-shadow:inset 3px 0 0 #c0392b}
+.lacuna.certa{border-bottom-color:#2f8a5b;background:#e6f4ec}
+.lacuna.errada{border-bottom-color:#c0392b;background:#fdecea}
+.vf.certa{background:#e6f4ec;border-radius:8px}.vf.errada{background:#fdecea;border-radius:8px}
+.rel-item.certa{background:#e6f4ec;border-radius:8px}.rel-item.errada{background:#fdecea;border-radius:8px}
+[data-tema="escuro"] .gab-caixa,[data-tema="escuro"] .correcao.ok,[data-tema="escuro"] .opcao.certa,[data-tema="escuro"] .opcao.faltou,[data-tema="escuro"] .lacuna.certa,[data-tema="escuro"] .vf.certa,[data-tema="escuro"] .rel-item.certa{background:#183526;color:#a6e6c3;border-color:#2c6b48}
+[data-tema="escuro"] .correcao.nao,[data-tema="escuro"] .opcao.errada,[data-tema="escuro"] .lacuna.errada,[data-tema="escuro"] .vf.errada,[data-tema="escuro"] .rel-item.errada{background:#3d1b18;color:#f5b3aa}
+[data-tema="escuro"] .correcao.sugerida{background:#3a3115;color:#f1dc9b}

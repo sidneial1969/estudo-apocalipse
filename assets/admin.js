@@ -100,6 +100,24 @@
     const parados = A.filter(a=>dias(a.ultimo_acesso)>=7 && Number(a.licoes_concluidas)<C.totalLicoes).sort((a,b)=>dias(a.ultimo_acesso)-dias(b.ultimo_acesso));
 
     // tabela
+    // ---- desempenho pelo gabarito ----
+    const itens = D.gabarito || {}, lib = D.liberadas || [];
+    const porLicao = {}, porAluno = {}, erros = {};
+    R.forEach(r=>{
+      if(r.concluida!=="SIM") return;
+      const n = Number(r.licao), L = C.licoes[n]; if(!L) return;
+      let dados = {}; try{ dados = typeof r.dados==="string" ? JSON.parse(r.dados) : (r.dados||{}); }catch(e){}
+      const res = Gabarito.corrigirLicao(n, L, dados.respostas||{}, itens);
+      if(!res.objetivas) return;
+      const pl = porLicao[n] || (porLicao[n] = {soma:0, qtd:0}); pl.soma += res.pct; pl.qtd++;
+      const pa = porAluno[r.id_aluno] || (porAluno[r.id_aluno] = {soma:0, qtd:0}); pa.soma += res.pct; pa.qtd++;
+      Object.values(res.porParte).forEach(c=>{ if(c.ok===null) return; const e = erros[c.codigo] || (erros[c.codigo] = {codigo:c.codigo, n, tot:0, err:0}); e.tot++; if(!c.ok) e.err++; });
+    });
+    const mediaPct = o => o && o.qtd ? Math.round(o.soma/o.qtd) : null;
+    const maisErradas = Object.values(erros).filter(e=>e.err>0).sort((a,b)=>b.err/b.tot - a.err/a.tot || b.err-a.err).slice(0,10);
+    const qtdGab = n => Object.values(itens).filter(x=>Number(x.licao)===n).length;
+    const descreve = cod => { const m = cod.match(/L(\d+)-P(\d+)/); const n=+m[1], q = C.licoes[n].perguntas.find(x=>x.n===+m[2]); return {n, q}; };
+
     const lista = A.slice().sort((a,b)=>{
       let x=a[F.ordem], y=b[F.ordem];
       if(["licao_atual","licoes_concluidas"].includes(F.ordem)){ x=Number(x)||0; y=Number(y)||0; }
@@ -158,6 +176,24 @@
           ${tur.map(o=>`<tr><td>${esc(o.t)}</td><td>${o.n}</td><td>${o.f}</td></tr>`).join("")||`<tr><td colspan=3>Sem dados</td></tr>`}</table></div></div>
       </div>
 
+      <div class="cartao" style="margin-top:16px" id="sec-gabarito">
+        <h3>Gabarito por lição</h3>
+        <p class="dica">Confira as respostas e libere lição por lição. Os alunos só veem as respostas sugeridas depois que a lição é liberada <b>e</b> eles a concluem.${Object.keys(itens).length?"":" <b>Nenhum gabarito encontrado na planilha</b> — rode a função importarGabarito() no Apps Script."}</p>
+        <div class="tab-wrap" style="max-height:none"><table><tr><th>Lição</th><th>Respostas</th><th>Concluíram</th><th>Média de acertos</th><th>Situação</th><th></th></tr>
+        ${C.sumario.map((t,i)=>{ const n=i+1, ok=lib.includes(n), q=qtdGab(n), m=mediaPct(porLicao[n]);
+          return `<tr><td><b>${n}</b> · ${esc(t)}</td><td>${q}</td><td>${porLicao[n]?porLicao[n].qtd:0}</td><td>${m!==null?m+"%":"—"}</td>
+            <td>${ok?`<span class="pill ativo">Liberado</span>`:`<span class="pill morno">Não liberado</span>`}</td>
+            <td style="white-space:nowrap"><button class="btn btn-sec btn-peq" data-conferir="${n}" ${q?"":"disabled"}>Conferir</button>
+              <button class="btn ${ok?"btn-sec":"btn-pri"} btn-peq" data-liberar="${n}" data-acao="${ok?0:1}" ${q?"":"disabled"}>${ok?"Recolher":"Liberar gabarito"}</button></td></tr>`; }).join("")}
+        </table></div>
+      </div>
+
+      <div class="cartao" style="margin-top:16px"><h3>Perguntas com mais erros</h3><p class="dica">Entre os alunos que concluíram a lição (questões objetivas)</p>
+        <div class="tab-wrap" style="max-height:340px"><table><tr><th>Lição</th><th>Pergunta</th><th>Erraram</th></tr>
+        ${maisErradas.map(e=>{ const {n,q}=descreve(e.codigo); return `<tr><td>${n}</td><td>${q.n}. ${esc(q.pergunta)}</td><td>${e.err} de ${e.tot} (${Math.round(e.err/e.tot*100)}%)</td></tr>`; }).join("") || `<tr><td colspan=3>Ainda sem dados suficientes</td></tr>`}
+        </table></div>
+      </div>
+
       <div class="cartao" style="margin-top:16px"><h3>Precisam de um contato</h3><p class="dica">Sem acessar há 7 dias ou mais e ainda não terminaram o curso</p>
         <div class="tab-wrap" style="max-height:320px"><table><tr><th>Nome</th><th>WhatsApp</th><th>Cidade</th><th>Lição atual</th><th>Último acesso</th></tr>
         ${parados.map(a=>`<tr><td>${esc(a.nome)}</td><td>${wa(a)}</td><td>${esc(cidadeDe(a))}</td><td>${a.licao_atual||"—"}</td><td>${fmt(a.ultimo_acesso)} (${dias(a.ultimo_acesso)} dias)</td></tr>`).join("")||`<tr><td colspan=5>Ninguém parado 🎉</td></tr>`}</table></div></div>
@@ -166,9 +202,9 @@
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="flex:1">Todos os alunos (${lista.length})</h3><button class="btn btn-sec btn-peq" id="csv">⬇ Exportar planilha (CSV)</button></div>
         <div class="tab-wrap"><table><tr>
           ${[["nome","Nome"],["email","E-mail"],["telefone","WhatsApp"],["cidade","Cidade"],["turma","Igreja/turma"],["data_cadastro","Cadastro"],["licao_atual","Lição atual"],["licoes_concluidas","Concluídas"],["ultimo_acesso","Último acesso"]]
-            .map(([k,t])=>`<th data-ord="${k}">${t}${F.ordem===k?(F.desc?" ▾":" ▴"):""}</th>`).join("")}<th>Situação</th></tr>
+            .map(([k,t])=>`<th data-ord="${k}">${t}${F.ordem===k?(F.desc?" ▾":" ▴"):""}</th>`).join("")}<th>Acertos</th><th>Situação</th></tr>
           ${lista.map(a=>{ const d=dias(a.ultimo_acesso); const st = d<7?`<span class="pill ativo">Ativo</span>`:d<15?`<span class="pill morno">Esfriando</span>`:`<span class="pill parado">Parado</span>`;
-            return `<tr><td>${esc(a.nome)}</td><td>${esc(a.email)}</td><td>${wa(a)}</td><td>${esc(cidadeDe(a))}</td><td>${esc(a.turma||a.igreja||"—")}</td><td>${fmt(a.data_cadastro)}</td><td>${a.licao_atual||"—"}</td><td>${a.licoes_concluidas||0}/${C.totalLicoes}</td><td>${fmt(a.ultimo_acesso)}</td><td>${Number(a.licoes_concluidas)>=C.totalLicoes?`<span class="pill ativo">Concluiu</span>`:st}</td></tr>`;}).join("")||`<tr><td colspan=10>Nenhum aluno</td></tr>`}
+            return `<tr><td>${esc(a.nome)}</td><td>${esc(a.email)}</td><td>${wa(a)}</td><td>${esc(cidadeDe(a))}</td><td>${esc(a.turma||a.igreja||"—")}</td><td>${fmt(a.data_cadastro)}</td><td>${a.licao_atual||"—"}</td><td>${a.licoes_concluidas||0}/${C.totalLicoes}</td><td>${fmt(a.ultimo_acesso)}</td><td>${mediaPct(porAluno[a.id])!==null ? mediaPct(porAluno[a.id])+"%" : "—"}</td><td>${Number(a.licoes_concluidas)>=C.totalLicoes?`<span class="pill ativo">Concluiu</span>`:st}</td></tr>`;}).join("")||`<tr><td colspan=11>Nenhum aluno</td></tr>`}
         </table></div>
       </div>
       <p class="credito">A planilha do Google tem todos os dados completos (abas Alunos, Respostas e Acessos).</p>`;
@@ -180,8 +216,47 @@
     let tb; $("#f-busca").oninput = e=>{ clearTimeout(tb); tb=setTimeout(()=>{ F.busca=e.target.value; render(); const i=$("#f-busca"); i.focus(); i.setSelectionRange(i.value.length,i.value.length); }, 300); };
     $$("[data-ord]").forEach(th=>th.onclick=()=>{ F.desc = F.ordem===th.dataset.ord ? !F.desc : true; F.ordem=th.dataset.ord; render(); });
     $("#csv").onclick = ()=>csv(lista);
+    $$("[data-liberar]").forEach(b=>b.onclick = async ()=>{
+      const n = Number(b.dataset.liberar), lib = b.dataset.acao==="1";
+      b.disabled = true; b.textContent = "Aguarde…";
+      const r = await API.chamar("liberar", {senha, licao:n, liberar:lib});
+      if(r && r.ok){ D.liberadas = r.liberadas; render(); setTimeout(()=>{ const s=$("#sec-gabarito"); if(s) s.scrollIntoView({block:"start"}); }, 50); }
+      else { alertaBox(r && r.erro || "Não foi possível alterar."); render(); }
+    });
+    $$("[data-conferir]").forEach(b=>b.onclick = ()=>conferir(Number(b.dataset.conferir)));
   }
 
+  function alertaBox(msg){
+    const f = document.createElement("div"); f.className = "modal-fundo";
+    f.innerHTML = `<div class="modal"><button class="fecha">✕</button><p>${esc(msg)}</p></div>`;
+    f.onclick = e=>{ if(e.target===f || e.target.classList.contains("fecha")) f.remove(); };
+    document.body.appendChild(f);
+  }
+  function conferir(n){
+    const L = C.licoes[n], itens = D.gabarito || {}, lib = (D.liberadas||[]).includes(n);
+    const linhas = L.perguntas.map(q=>q.partes.map((p,i)=>{
+      const cod = Gabarito.codigo(n, q, i); if(!cod || !itens[cod]) return "";
+      const val = Gabarito.interpretar(p, itens[cod].resposta);
+      return `<div class="conf-item"><div class="conf-q"><b>${q.n}.</b> ${esc(q.pergunta)} <i>${esc(q.ref)}</i> <span class="conf-cod">${cod}</span></div>
+        <div class="conf-r">${esc(Gabarito.legivel(p, val))}</div>${itens[cod].obs?`<div class="dica">${esc(itens[cod].obs)}</div>`:""}</div>`;
+    }).join("")).join("");
+    const f = document.createElement("div"); f.className = "modal-fundo";
+    f.innerHTML = `<div class="modal" style="max-width:760px"><button class="fecha">✕</button>
+      <h3>Lição ${n} · ${esc(L.titulo)}</h3>
+      <p class="dica">Para corrigir uma resposta, edite a aba <b>Gabarito</b> da planilha (coluna “resposta”, pelo código) e depois clique em ↻ Atualizar aqui no painel.</p>
+      ${linhas}
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+        <button class="btn ${lib?"btn-sec":"btn-pri"}" id="m-lib">${lib?"Recolher gabarito":"Liberar gabarito desta lição"}</button>
+        <button class="btn btn-sec" id="m-fechar">Fechar</button></div></div>`;
+    f.onclick = e=>{ if(e.target===f || e.target.classList.contains("fecha") || e.target.id==="m-fechar") f.remove(); };
+    document.body.appendChild(f);
+    $("#m-lib", f).onclick = async ()=>{
+      const r = await API.chamar("liberar", {senha, licao:n, liberar:!lib});
+      f.remove();
+      if(r && r.ok){ D.liberadas = r.liberadas; render(); setTimeout(()=>{ const s=$("#sec-gabarito"); if(s) s.scrollIntoView({block:"start"}); }, 50); }
+      else alertaBox(r && r.erro || "Não foi possível alterar.");
+    };
+  }
   function wa(a){
     let n = String(a.telefone||"").replace(/\D/g,""); if(!n) return "—";
     if(n.length<=11) n = "55"+n;
