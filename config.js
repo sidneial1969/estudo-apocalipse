@@ -4,7 +4,7 @@
 window.CONFIG = {
   // Endereço do Apps Script (Implantar > Nova implantação > App da Web).
   // Vazio = modo demonstração: tudo fica salvo só neste navegador.
-  API_URL: "https://script.google.com/macros/s/AKfycbyLvh5p-zyjGEmzzSeM3SswP66ReuFv35H4kYbZAi2kcTlgWz51pVg8G5Mq5mnefSYzQg/exec",
+  API_URL: "https://script.google.com/macros/s/AKfycbwCX4VlOTYnmkSnN38hYvazxZK4HApxQa0wU0FXOJS_JJN_qYPraLlOpRiRa9RbC3I7UQ/exec",
 
   // Termo LGPD: nome de quem cuida do site (opcional) e e-mail para pedidos dos alunos (obrigatório pela LGPD).
   RESPONSAVEL_NOME: "",
