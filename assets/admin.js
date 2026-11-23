@@ -178,7 +178,7 @@
 
       <div class="cartao" style="margin-top:16px" id="sec-gabarito">
         <h3>Gabarito por lição</h3>
-        <p class="dica">Confira as respostas e libere lição por lição. Os alunos só veem as respostas sugeridas depois que a lição é liberada <b>e</b> eles a concluem.${Object.keys(itens).length?"":" <b>Nenhum gabarito encontrado na planilha</b> — rode a função importarGabarito() no Apps Script."}</p>
+        <p class="dica">Confira as respostas e libere lição por lição. Os alunos só veem as respostas sugeridas depois que a lição é liberada <b>e</b> eles a concluem.${D.gabarito===undefined ? `<span class="aviso-gab"><b>O Apps Script ainda está na versão antiga.</b> Cole o novo Code.gs e faça Implantar → Gerenciar implantações → lápis → Versão: <b>Nova versão</b> → Implantar.</span>` : Object.keys(itens).length ? "" : " <b>Nenhum gabarito encontrado na planilha</b> — rode a função importarGabarito() no Apps Script."}</p>
         <div class="tab-wrap" style="max-height:none"><table><tr><th>Lição</th><th>Respostas</th><th>Concluíram</th><th>Média de acertos</th><th>Situação</th><th></th></tr>
         ${C.sumario.map((t,i)=>{ const n=i+1, ok=lib.includes(n), q=qtdGab(n), m=mediaPct(porLicao[n]);
           return `<tr><td><b>${n}</b> · ${esc(t)}</td><td>${q}</td><td>${porLicao[n]?porLicao[n].qtd:0}</td><td>${m!==null?m+"%":"—"}</td>
