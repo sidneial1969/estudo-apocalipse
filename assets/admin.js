@@ -39,11 +39,12 @@
     const r = await API.chamar("admin", {senha});
     if(!r.ok){ sessionStorage.removeItem("apoc_admin"); return telaLogin(r.erro); }
     sessionStorage.setItem("apoc_admin", senha);
-    D = r; $("#btn-atualizar").classList.remove("oculto"); $("#btn-sair").classList.remove("oculto");
+    D = r; $("#btn-atualizar").classList.remove("oculto"); $("#btn-sair").classList.remove("oculto"); $("#btn-cert").classList.remove("oculto");
     render();
   }
   $("#btn-atualizar").onclick = carregar;
-  $("#btn-sair").onclick = ()=>{ sessionStorage.removeItem("apoc_admin"); senha=""; D=null; $("#btn-atualizar").classList.add("oculto"); $("#btn-sair").classList.add("oculto"); telaLogin(); };
+  $("#btn-sair").onclick = ()=>{ sessionStorage.removeItem("apoc_admin"); senha=""; D=null; $("#btn-atualizar").classList.add("oculto"); $("#btn-sair").classList.add("oculto"); $("#btn-cert").classList.add("oculto"); telaLogin(); };
+  $("#btn-cert").onclick = ()=>telaCertificados();
 
   function filtrados(){
     return D.alunos.filter(a=>
@@ -268,6 +269,112 @@
     const linhas = [cols.join(";")].concat(lista.map(a=>cols.map(c=>`"${String(a[c]??"").replace(/"/g,'""')}"`).join(";")));
     const b = new Blob(["﻿"+linhas.join("\n")], {type:"text/csv;charset=utf-8"});
     const l = document.createElement("a"); l.href = URL.createObjectURL(b); l.download = `alunos-apocalipse-${new Date().toISOString().slice(0,10)}.csv`; l.click();
+  }
+
+  // ---------------- Certificados ----------------
+  function telaCertificados(){
+    const M = Certificado.carregarModelo();
+    const hojeIso = new Date().toISOString().slice(0,10);
+    const alunos = (D && D.alunos || []).slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));
+    const formados = alunos.filter(a=>Number(a.licoes_concluidas)>=C.totalLicoes);
+    app.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px">
+        <button class="btn btn-sec btn-peq" id="c-voltar">← Voltar ao painel</button>
+        <h2 style="margin:0;color:var(--roxo-esc);flex:1">Certificados</h2>
+      </div>
+      <div class="cert-grade">
+        <div class="cartao cert-form">
+          <div class="campo"><label>Nome no certificado</label>
+            <input id="c-nome" class="cert-nome" list="c-alunos" placeholder="Digite ou escolha um aluno" autocomplete="off">
+            <datalist id="c-alunos">${alunos.map(a=>`<option value="${esc(a.nome)}">`).join("")}</datalist></div>
+          <div class="linha2" style="grid-template-columns:1fr 1fr">
+            <div class="campo"><label>Data</label><input type="date" id="c-data" value="${hojeIso}"></div>
+            <div class="campo"><label>Local</label><input id="c-local" value="${esc(M.local)}"></div>
+          </div>
+          <div class="campo"><label>Assinaturas</label>
+            <select id="c-qtd"><option value="0">Sem assinatura</option><option value="1">1 assinatura</option><option value="2">2 assinaturas</option></select></div>
+          <div id="c-ass"></div>
+          <details><summary>Personalizar textos</summary>
+            <div class="campo"><label>Título</label><input id="c-titulo" value="${esc(M.titulo)}"></div>
+            <div class="campo"><label>Subtítulo</label><input id="c-subtitulo" value="${esc(M.subtitulo)}"></div>
+            <div class="campo"><label>Abertura</label><input id="c-abertura" value="${esc(M.abertura)}"></div>
+            <div class="campo"><label>Texto principal</label><textarea id="c-corpo">${esc(M.corpo)}</textarea></div>
+            <label class="aceite" style="background:none;padding:0 0 6px"><input type="checkbox" id="c-mostrav" ${M.mostrarVersiculo?"checked":""}><span>Mostrar versículo</span></label>
+            <div class="campo"><textarea id="c-vers">${esc(M.versiculo)}</textarea></div>
+            <button class="btn btn-sec btn-peq" id="c-restaurar" type="button">Restaurar textos sugeridos</button>
+          </details>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+            <button class="btn btn-pri" id="c-pdf">📄 Baixar PDF</button>
+            <button class="btn btn-sec" id="c-lote">👥 Vários alunos</button>
+          </div>
+          <div id="c-lote-area" class="oculto">
+            <p class="dica" style="margin:12px 0 0">Marque os alunos. Gera um único PDF, uma página por aluno.${formados.length?` Já marcamos os ${formados.length} que concluíram as 21 lições.`:""}</p>
+            <div class="cert-lista">${alunos.map(a=>`<label><input type="checkbox" value="${esc(a.nome)}" ${Number(a.licoes_concluidas)>=C.totalLicoes?"checked":""}> ${esc(a.nome)} <span class="dica">· ${a.licoes_concluidas||0}/${C.totalLicoes} lições</span></label>`).join("") || `<span class="dica">Nenhum aluno cadastrado.</span>`}</div>
+            <button class="btn btn-pri btn-peq" id="c-lote-pdf">📄 Gerar PDF dos marcados</button>
+          </div>
+        </div>
+        <div class="cert-prev-col"><div class="cert-prev" id="c-prev"></div>
+          <p class="dica" style="text-align:center;margin-top:8px">Prévia — o PDF sai igual, em A4 deitado.</p></div>
+      </div>`;
+    $("#c-qtd").value = String(M.qtdAssinaturas);
+    const ler = ()=>{
+      M.titulo = $("#c-titulo").value; M.subtitulo = $("#c-subtitulo").value; M.abertura = $("#c-abertura").value;
+      M.corpo = $("#c-corpo").value; M.versiculo = $("#c-vers").value; M.mostrarVersiculo = $("#c-mostrav").checked;
+      M.local = $("#c-local").value; M.qtdAssinaturas = Number($("#c-qtd").value);
+      $$("[data-ass]").forEach(inp=>{ M.assinaturas[+inp.dataset.ass][inp.dataset.campo] = inp.value; });
+    };
+    const desenhar = ()=>{ ler(); Certificado.salvarModelo(M); Certificado.previa($("#c-prev"), M, $("#c-nome").value.trim(), $("#c-data").value); };
+    const montarAss = ()=>{
+      const n = Number($("#c-qtd").value);
+      $("#c-ass").innerHTML = [0,1].slice(0,n).map(i=>{ const a = M.assinaturas[i];
+        return `<div class="cert-ass"><b style="font-size:.85rem">Assinatura ${n>1?i+1:""}</b>
+          <div class="campo"><label>Nome</label><input data-ass="${i}" data-campo="nome" value="${esc(a.nome)}" placeholder="(opcional)"></div>
+          <div class="campo"><label>Cargo / função</label><input data-ass="${i}" data-campo="cargo" value="${esc(a.cargo)}" placeholder="(opcional)"></div>
+          <label style="font-size:.85rem;font-weight:600">Imagem da assinatura <span class="dica">(opcional — foto ou PNG)</span></label>
+          ${a.img?`<img src="${a.img}" alt="assinatura"><button type="button" class="btn btn-sec btn-peq" data-rem="${i}">Remover imagem</button>`:`<input type="file" accept="image/*" data-img="${i}">`}
+        </div>`; }).join("");
+      $$("[data-ass]").forEach(inp=>inp.oninput = desenhar);
+      $$("[data-img]").forEach(inp=>inp.onchange = ()=>{
+        const f = inp.files[0]; if(!f) return;
+        const rd = new FileReader();
+        rd.onload = ()=>{ reduzirImagem(rd.result).then(url=>{ M.assinaturas[+inp.dataset.img].img = url; montarAss(); desenhar(); }); };
+        rd.readAsDataURL(f);
+      });
+      $$("[data-rem]").forEach(b=>b.onclick = ()=>{ M.assinaturas[+b.dataset.rem].img = ""; montarAss(); desenhar(); });
+    };
+    montarAss();
+    ["c-nome","c-data","c-local","c-titulo","c-subtitulo","c-abertura","c-corpo","c-vers"].forEach(id=>$("#"+id).oninput = desenhar);
+    $("#c-mostrav").onchange = desenhar;
+    $("#c-qtd").onchange = ()=>{ ler(); montarAss(); desenhar(); };
+    $("#c-restaurar").onclick = ()=>{ const P = Certificado.PADRAO; ["titulo","subtitulo","abertura","corpo","versiculo"].forEach(k=>M[k]=P[k]); M.mostrarVersiculo = true; Certificado.salvarModelo(M); telaCertificados(); };
+    $("#c-voltar").onclick = ()=>render();
+    $("#c-lote").onclick = ()=>$("#c-lote-area").classList.toggle("oculto");
+    const arquivo = n => ("Certificado-" + n).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w-]+/g,"-") + ".pdf";
+    $("#c-pdf").onclick = async ()=>{
+      const nome = $("#c-nome").value.trim(); if(!nome){ alertaBox("Digite o nome que vai no certificado."); return; }
+      const b = $("#c-pdf"); b.disabled = true; b.textContent = "Gerando…";
+      try{ ler(); await Certificado.gerarPdf(M, [nome], $("#c-data").value, arquivo(nome)); }
+      catch(e){ console.error(e); alertaBox("Não foi possível gerar o PDF."); }
+      b.disabled = false; b.textContent = "📄 Baixar PDF";
+    };
+    $("#c-lote-pdf").onclick = async ()=>{
+      const nomes = $$(".cert-lista input:checked").map(x=>x.value); if(!nomes.length){ alertaBox("Marque pelo menos um aluno."); return; }
+      const b = $("#c-lote-pdf"); b.disabled = true; b.textContent = "Gerando…";
+      try{ ler(); await Certificado.gerarPdf(M, nomes, $("#c-data").value, arquivo(nomes.length + "-alunos")); }
+      catch(e){ console.error(e); alertaBox("Não foi possível gerar o PDF."); }
+      b.disabled = false; b.textContent = "📄 Gerar PDF dos marcados";
+    };
+    Certificado.carregarFontesTela().then(desenhar);
+    desenhar();
+    window.onresize = ()=>{ if($("#c-prev")) desenhar(); };
+  }
+  // reduz a imagem da assinatura (para caber no armazenamento do navegador e deixar o PDF leve)
+  function reduzirImagem(url){
+    return new Promise(ok=>{ const im = new Image(); im.onload = ()=>{
+      const esc_ = Math.min(1, 600/im.width), c = document.createElement("canvas");
+      c.width = Math.round(im.width*esc_); c.height = Math.round(im.height*esc_);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/png"));
+    }; im.onerror = ()=>ok(url); im.src = url; });
   }
 
   senha ? carregar() : telaLogin();
