@@ -2,11 +2,11 @@
  * Certificados — módulo do painel do administrador.
  * Prévia ao vivo (HTML) e PDF (pdfmake) feitos a partir do MESMO layout,
  * para o PDF sair igual ao que aparece na tela.
- * Fontes livres (SIL OFL): Cormorant Garamond e Great Vibes (assets/fontes).
+ * Fontes livres (SIL OFL): Poppins e Great Vibes (assets/fontes).
  */
 (function(){
   const W = 842, H = 595;                       // A4 deitado, em pontos
-  const ROXO = "#2e2563", ROXO2 = "#463a8c", OURO = "#b08a1e", OURO_CL = "#c9a227", CINZA = "#4a4858", CINZA2 = "#6b6880";
+  const PRETO = "#141414", MARINHO = "#1f3461", MARINHO2 = "#2b4677", OURO = "#a8802c", CINZA = "#3d3d3d", CINZA2 = "#5c5c5c", CREME = "#fcf9ec";
   const CHAVE = "apoc_cert_modelo";
   const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 
@@ -41,14 +41,15 @@
     if(fontesProntas) return fontesProntas;
     const css = document.createElement("style");
     css.textContent = `
-      @font-face{font-family:"CertCormorant";src:url(assets/fontes/Cormorant-Medium.ttf);font-weight:400 600}
-      @font-face{font-family:"CertCormorant";src:url(assets/fontes/Cormorant-Bold.ttf);font-weight:700}
-      @font-face{font-family:"CertCormorant";src:url(assets/fontes/Cormorant-Italic.ttf);font-style:italic}
+      @font-face{font-family:"CertPoppins";src:url(assets/fontes/Poppins-Regular.ttf);font-weight:400}
+      @font-face{font-family:"CertPoppins";src:url(assets/fontes/Poppins-SemiBold.ttf);font-weight:600}
+      @font-face{font-family:"CertPoppins";src:url(assets/fontes/Poppins-Italic.ttf);font-style:italic}
+      @font-face{font-family:"CertPoppinsLight";src:url(assets/fontes/Poppins-Light.ttf)}
       @font-face{font-family:"CertVibes";src:url(assets/fontes/GreatVibes-Regular.ttf)}`;
     document.head.appendChild(css);
     fontesProntas = Promise.all([
-      document.fonts.load('40px "CertVibes"'), document.fonts.load('700 40px "CertCormorant"'),
-      document.fonts.load('500 20px "CertCormorant"'), document.fonts.load('italic 20px "CertCormorant"')
+      document.fonts.load('40px "CertVibes"'), document.fonts.load('600 40px "CertPoppins"'),
+      document.fonts.load('400 20px "CertPoppins"'), document.fonts.load('italic 20px "CertPoppins"'), document.fonts.load('20px "CertPoppinsLight"')
     ]).catch(()=>{});
     return fontesProntas;
   }
@@ -59,57 +60,87 @@
     return ctxMedida.measureText(texto).width;
   }
   function tamanhoNome(nome){
-    const max = 52, limite = 600;
+    const max = 54, limite = 560;
     if(!nome) return max;
     const w = largura(nome, max);
     return Math.max(22, Math.min(max, Math.floor(max * limite / w)));
   }
 
   // ---------- layout (fonte única para prévia e PDF) ----------
+  const CX = 440;            // centro do texto (um pouco à direita, por causa do selo)
   function layout(m, nome, dataIso){
     const tn = tamanhoNome(nome);
+    const L = (t, cx, y, w, f, tam, cor, extra) => Object.assign({t, x:cx - w/2, y, w, f, tam, cor}, extra||{});
     const itens = [
-      {t: m.titulo.toUpperCase(), x:0, y:84, w:W, f:"CertCormorant", peso:700, tam:46, cor:ROXO, esp:9},
-      {t: m.subtitulo.toUpperCase(), x:0, y:140, w:W, f:"CertCormorant", peso:700, tam:15, cor:OURO, esp:6},
-      {t: m.abertura, x:0, y:182, w:W, f:"CertCormorant", it:true, tam:19, cor:CINZA},
-      {t: nome || "Nome do aluno", x:0, y:288 - tn*1.22, w:W, f:"CertVibes", tam:tn, cor: nome ? ROXO : "#b9b5cc", nome:true},
-      {t: m.corpo, x:146, y:312, w:550, f:"CertCormorant", peso:500, tam:16, cor:CINZA},
+      L(m.titulo.toUpperCase(), CX, 108, 600, "CertPoppins", 52, PRETO, {peso:600, esp:1}),
+      L(m.subtitulo.toUpperCase(), CX, 168, 600, "CertPoppins", 20, PRETO, {esp:1}),
+      L(m.abertura, CX, 203, 600, "CertPoppinsLight", 15, CINZA),
+      L(nome || "Nome do aluno", CX, 300 - tn*1.22, 640, "CertVibes", tn, nome ? PRETO : "#bdb7a0", {nome:true}),
+      L(m.corpo, CX, 316, 520, "CertPoppins", 11.5, CINZA, {lh:1.35}),
     ];
-    if(m.mostrarVersiculo && m.versiculo) itens.push({t: m.versiculo, x:186, y:388, w:470, f:"CertCormorant", it:true, tam:12.5, cor:CINZA2});
+    if(m.mostrarVersiculo && m.versiculo) itens.push(L(m.versiculo, CX, 366, 470, "CertPoppins", 9, CINZA2, {it:true, lh:1.3}));
+    const data = dataExtenso(dataIso);
+    if(m.local){
+      itens.push(L(m.local, CX - 150, 408, 240, "CertPoppins", 11.5, CINZA, {it:true}));
+      itens.push(L(data, CX + 150, 408, 240, "CertPoppins", 11.5, CINZA, {it:true}));
+    } else itens.push(L(data, CX, 408, 300, "CertPoppins", 11.5, CINZA, {it:true}));
     const n = Number(m.qtdAssinaturas)||0;
-    const yData = n ? 440 : 462;
-    itens.push({t: `${m.local ? m.local + ", " : ""}${dataExtenso(dataIso)}.`, x:0, y:yData, w:W, f:"CertCormorant", peso:500, tam:14, cor:CINZA});
+    const cxs = n===1 ? [CX] : n===2 ? [CX - 150, CX + 150] : [];
     const assin = [];
-    const xs = n===1 ? [321] : n===2 ? [156, 486] : [];
-    xs.forEach((x,i)=>{
+    cxs.forEach((cx,i)=>{
       const a = m.assinaturas[i] || {};
-      assin.push({x, w:200, img:a.img});
-      if(a.nome) itens.push({t:a.nome, x, y:512, w:200, f:"CertCormorant", peso:700, tam:13, cor:ROXO});
-      if(a.cargo) itens.push({t:a.cargo, x, y: a.nome ? 528 : 512, w:200, f:"CertCormorant", it:true, tam:11.5, cor:CINZA2});
+      assin.push({x: cx - 95, w: 190, img: a.img});
+      if(a.nome) itens.push(L(a.nome, cx, 472, 230, "CertPoppins", 10.5, PRETO, {peso:600}));
+      if(a.cargo) itens.push(L(a.cargo, cx, a.nome ? 487 : 472, 230, "CertPoppins", 9.5, CINZA));
     });
     return {itens, assin};
   }
 
   // ---------- desenho de fundo (SVG) ----------
   function decoracao(lay){
-    const losango = (cx, cy, r, extra) => `<path d="M${cx} ${cy-r} L${cx+r} ${cy} L${cx} ${cy+r} L${cx-r} ${cy}Z" ${extra}/>`;
-    const cantos = [[34,34],[W-34,34],[34,H-34],[W-34,H-34]].map(([x,y])=>losango(x,y,6,`fill="${OURO_CL}"`)).join("");
-    const linhasAss = lay.assin.map(a=>`<line x1="${a.x+10}" y1="506" x2="${a.x+a.w-10}" y2="506" stroke="${CINZA2}" stroke-width="0.7"/>`).join("");
+    // curvas das faixas (onda de cima e onda de baixo)
+    const ondaCima  = "M150 0 C 250 40 380 70 520 86 C 660 102 760 150 842 240";
+    const ondaBaixo = "M0 420 C 80 488 190 528 350 550 C 520 572 700 580 842 586";
+    const ouro = id => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#9c7526"/><stop offset="0.22" stop-color="#f6e7a8"/><stop offset="0.45" stop-color="#c49a3e"/>
+        <stop offset="0.68" stop-color="#fff2c2"/><stop offset="1" stop-color="#a8802c"/></linearGradient>`;
+    // treliça geométrica discreta sobre o azul
+    let trelica = "";
+    for(let x=-600; x<900; x+=46){ trelica += `<line x1="${x}" y1="0" x2="${x+595}" y2="595"/><line x1="${x+595}" y1="0" x2="${x}" y2="595"/>`; }
+    // selo dourado (pequeno), canto inferior esquerdo
+    const sx = 92, sy = 478, R = 33;
+    let estrela = "";
+    for(let i=0;i<48;i++){ const a = i*Math.PI/24, r = i%2 ? R : R+4.5; estrela += `${i?"L":"M"}${(sx+r*Math.cos(a)).toFixed(2)} ${(sy+r*Math.sin(a)).toFixed(2)} `; }
+    let pontos = "";
+    for(let i=0;i<40;i++){ const a = i*Math.PI/20; pontos += `<circle cx="${(sx+(R-5)*Math.cos(a)).toFixed(2)}" cy="${(sy+(R-5)*Math.sin(a)).toFixed(2)}" r="0.9" fill="#8a6a22"/>`; }
+    const fita = (x1, dir) => `<path d="M${x1} ${sy+18} L${x1+dir*16} ${sy+70} L${x1+dir*7} ${sy+62} L${x1-dir*3} ${sy+74} L${x1-dir*12} ${sy+22}Z" fill="url(#ouroV)"/>`;
+    const linhasAss = lay.assin.map(a=>`<line x1="${a.x}" y1="466" x2="${a.x+a.w}" y2="466" stroke="${MARINHO}" stroke-width="1.6"/>`).join("");
+    const cx = CX;
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-      <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
-      <rect x="40" y="40" width="${W-80}" height="${H-80}" fill="#f7f5fc"/>
-      ${losango(W/2, H/2+20, 210, `fill="none" stroke="#f0edf9" stroke-width="16"`)}
-      <rect x="16" y="16" width="${W-32}" height="${H-32}" fill="none" stroke="${ROXO}" stroke-width="5"/>
-      <rect x="27" y="27" width="${W-54}" height="${H-54}" fill="none" stroke="${OURO_CL}" stroke-width="1.4"/>
-      <rect x="33" y="33" width="${W-66}" height="${H-66}" fill="none" stroke="${OURO_CL}" stroke-width="0.6"/>
-      ${cantos}
-      ${losango(W/2, 60, 15, `fill="none" stroke="${ROXO2}" stroke-width="2"`)}
-      ${losango(W/2, 60, 6, `fill="${OURO_CL}"`)}
-      <line x1="${W/2-140}" y1="60" x2="${W/2-26}" y2="60" stroke="${OURO_CL}" stroke-width="0.8"/>
-      <line x1="${W/2+26}" y1="60" x2="${W/2+140}" y2="60" stroke="${OURO_CL}" stroke-width="0.8"/>
-      <line x1="${W/2-230}" y1="300" x2="${W/2+230}" y2="300" stroke="${OURO_CL}" stroke-width="0.9"/>
-      ${losango(W/2, 300, 3.5, `fill="${OURO_CL}"`)}
+      <defs>${ouro("ouroH")}
+        <linearGradient id="ouroV" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e3a0"/><stop offset="0.5" stop-color="#c79c3f"/><stop offset="1" stop-color="#8f6a20"/></linearGradient>
+        <radialGradient id="ouroR" cx="0.4" cy="0.35" r="0.75"><stop offset="0" stop-color="#fff1bd"/><stop offset="0.55" stop-color="#d7ae52"/><stop offset="1" stop-color="#9c7526"/></radialGradient>
+        <clipPath id="clipCima"><path d="${ondaCima} L842 0 Z"/></clipPath>
+        <clipPath id="clipBaixo"><path d="${ondaBaixo} L842 595 L0 595 Z"/></clipPath>
+      </defs>
+      <rect x="0" y="0" width="${W}" height="${H}" fill="${CREME}"/>
+      <path d="${ondaCima} L842 0 Z" fill="${MARINHO}"/>
+      <path d="${ondaBaixo} L842 595 L0 595 Z" fill="${MARINHO}"/>
+      <g clip-path="url(#clipCima)" stroke="${MARINHO2}" stroke-width="1.2" fill="none">${trelica}</g>
+      <g clip-path="url(#clipBaixo)" stroke="${MARINHO2}" stroke-width="1.2" fill="none">${trelica}</g>
+      <path d="${ondaCima}" fill="none" stroke="url(#ouroH)" stroke-width="13"/>
+      <path d="${ondaBaixo}" fill="none" stroke="url(#ouroH)" stroke-width="13"/>
+      <path d="M182 16 C 280 52 400 78 530 94 C 660 110 750 150 830 228" fill="none" stroke="#e9d48d" stroke-width="1.2" opacity="0.8"/>
+      <path d="M0 438 C 80 504 190 542 350 563 C 520 583 700 590 842 595" fill="none" stroke="#e9d48d" stroke-width="1.2" opacity="0.8"/>
+      <line x1="${cx-270}" y1="302" x2="${cx+270}" y2="302" stroke="#c9a24a" stroke-width="0.8"/>
+      <path d="M${cx-16} 302 C ${cx-8} 296 ${cx-4} 308 ${cx} 302 C ${cx+4} 296 ${cx+8} 308 ${cx+16} 302" fill="none" stroke="#c9a24a" stroke-width="1"/>
+      <circle cx="${cx}" cy="302" r="2" fill="#c9a24a"/>
       ${linhasAss}
+      ${fita(sx-8, -1)}${fita(sx+8, 1)}
+      <path d="${estrela}Z" fill="url(#ouroV)"/>
+      <circle cx="${sx}" cy="${sy}" r="${R-2}" fill="url(#ouroR)" stroke="#9c7526" stroke-width="0.8"/>
+      ${pontos}
+      <circle cx="${sx}" cy="${sy}" r="${R-9}" fill="url(#ouroR)" stroke="#b8913a" stroke-width="0.6"/>
     </svg>`;
   }
 
@@ -118,8 +149,8 @@
     const lay = layout(m, nome, dataIso);
     const txt = lay.itens.map(i=>`<div style="position:absolute;left:${i.x}px;top:${i.y}px;width:${i.w}px;text-align:center;
       font-family:${i.f};font-size:${i.tam}px;font-weight:${i.peso||400};${i.it?"font-style:italic;":""}color:${i.cor};
-      letter-spacing:${i.esp||0}px;line-height:normal;white-space:${i.nome?"nowrap":"normal"}">${esc(i.t)}</div>`).join("");
-    const imgs = lay.assin.filter(a=>a.img).map(a=>`<img src="${a.img}" style="position:absolute;left:${a.x+20}px;top:462px;width:${a.w-40}px;height:42px;object-fit:contain">`).join("");
+      letter-spacing:${i.esp||0}px;line-height:${i.lh ? `calc(${i.lh} * 1.5em)` : "normal"};white-space:${i.nome?"nowrap":"normal"}">${esc(i.t)}</div>`).join("");
+    const imgs = lay.assin.filter(a=>a.img).map(a=>`<img src="${a.img}" style="position:absolute;left:${a.x+15}px;top:424px;width:${a.w-30}px;height:40px;object-fit:contain">`).join("");
     alvo.innerHTML = `<div class="cert-folha" style="width:${W}px;height:${H}px">${decoracao(lay)}${imgs}${txt}</div>`;
     const folha = alvo.firstChild, escala = alvo.clientWidth / W;
     folha.style.transform = `scale(${escala})`; alvo.style.height = (H*escala) + "px";
@@ -131,7 +162,7 @@
     if(!window.pdfMake) await carrega("assets/vendor/pdfmake.min.js");
     if(!window.pdfMake.vfs || !window.pdfMake.vfs["Roboto-Regular.ttf"]) await carrega("assets/vendor/vfs_fonts.js");
     const vfs = window.pdfMake.vfs;
-    const arquivos = ["Cormorant-Medium.ttf","Cormorant-Bold.ttf","Cormorant-Italic.ttf","GreatVibes-Regular.ttf"];
+    const arquivos = ["Poppins-Regular.ttf","Poppins-SemiBold.ttf","Poppins-Italic.ttf","Poppins-Light.ttf","GreatVibes-Regular.ttf"];
     for(const a of arquivos){
       if(vfs[a]) continue;
       const buf = await (await fetch("assets/fontes/" + a)).arrayBuffer();
@@ -142,19 +173,20 @@
     window.pdfMake.fonts = Object.assign({}, window.pdfMake.fonts || {
       Roboto:{normal:"Roboto-Regular.ttf", bold:"Roboto-Medium.ttf", italics:"Roboto-Italic.ttf", bolditalics:"Roboto-MediumItalic.ttf"}
     }, {
-      CertCormorant:{normal:"Cormorant-Medium.ttf", bold:"Cormorant-Bold.ttf", italics:"Cormorant-Italic.ttf", bolditalics:"Cormorant-Italic.ttf"},
+      CertPoppins:{normal:"Poppins-Regular.ttf", bold:"Poppins-SemiBold.ttf", italics:"Poppins-Italic.ttf", bolditalics:"Poppins-Italic.ttf"},
+      CertPoppinsLight:{normal:"Poppins-Light.ttf", bold:"Poppins-Light.ttf", italics:"Poppins-Light.ttf", bolditalics:"Poppins-Light.ttf"},
       CertVibes:{normal:"GreatVibes-Regular.ttf", bold:"GreatVibes-Regular.ttf", italics:"GreatVibes-Regular.ttf", bolditalics:"GreatVibes-Regular.ttf"}
     });
   }
   function paginaPdf(m, nome, dataIso, primeira){
     const lay = layout(m, nome, dataIso);
     const conteudo = [{svg: decoracao(lay), width: W, height: H, absolutePosition:{x:0, y:0}}];
-    lay.assin.filter(a=>a.img).forEach(a=>conteudo.push({image:a.img, fit:[a.w-40, 42], absolutePosition:{x:a.x+20, y:462}, alignment:"center"}));
+    lay.assin.filter(a=>a.img).forEach(a=>conteudo.push({image:a.img, fit:[a.w-30, 40], absolutePosition:{x:a.x+15, y:424}}));
     lay.itens.forEach(i=>{
       const nomeItem = i.nome && !nome;
       if(nomeItem) return;
-      conteudo.push({table:{widths:[i.w], body:[[{text:i.t, font:i.f, fontSize:i.tam, bold:(i.peso||0)>=700, italics:!!i.it,
-        color:i.cor, characterSpacing:i.esp||0, alignment:"center", lineHeight:1, noWrap:!!i.nome}]]},
+      conteudo.push({table:{widths:[i.w], body:[[{text:i.t, font:i.f, fontSize:i.tam, bold:(i.peso||0)>=600, italics:!!i.it,
+        color:i.cor, characterSpacing:i.esp||0, alignment:"center", lineHeight:i.lh||1, noWrap:!!i.nome}]]},
         layout:{hLineWidth:()=>0, vLineWidth:()=>0, paddingLeft:()=>0, paddingRight:()=>0, paddingTop:()=>0, paddingBottom:()=>0},
         absolutePosition:{x:i.x, y:i.y}});
     });
