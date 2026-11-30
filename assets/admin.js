@@ -274,7 +274,7 @@
   // ---------------- Certificados ----------------
   function telaCertificados(){
     const M = Certificado.carregarModelo();
-    const hojeIso = new Date().toISOString().slice(0,10);
+    const agoraL = new Date(), hojeIso = `${agoraL.getFullYear()}-${String(agoraL.getMonth()+1).padStart(2,"0")}-${String(agoraL.getDate()).padStart(2,"0")}`; // data local (não UTC)
     const alunos = (D && D.alunos || []).slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));
     const formados = alunos.filter(a=>Number(a.licoes_concluidas)>=C.totalLicoes);
     app.innerHTML = `
