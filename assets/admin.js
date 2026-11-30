@@ -291,6 +291,7 @@
             <div class="campo"><label>Data</label><input type="date" id="c-data" value="${hojeIso}"></div>
             <div class="campo"><label>Local</label><input id="c-local" value="${esc(M.local)}"></div>
           </div>
+          <label class="aceite" style="margin-bottom:10px"><input type="checkbox" id="c-imagem" ${M.imagemTopo?"checked":""}><span>Imagem da volta de Jesus na faixa azul de cima</span></label>
           <div class="campo"><label>Assinaturas</label>
             <select id="c-qtd"><option value="0">Sem assinatura</option><option value="1">1 assinatura</option><option value="2">2 assinaturas</option></select></div>
           <div id="c-ass"></div>
@@ -320,7 +321,7 @@
     const ler = ()=>{
       M.titulo = $("#c-titulo").value; M.subtitulo = $("#c-subtitulo").value; M.abertura = $("#c-abertura").value;
       M.corpo = $("#c-corpo").value; M.versiculo = $("#c-vers").value; M.mostrarVersiculo = $("#c-mostrav").checked;
-      M.local = $("#c-local").value; M.qtdAssinaturas = Number($("#c-qtd").value);
+      M.local = $("#c-local").value; M.qtdAssinaturas = Number($("#c-qtd").value); M.imagemTopo = $("#c-imagem").checked;
       $$("[data-ass]").forEach(inp=>{ M.assinaturas[+inp.dataset.ass][inp.dataset.campo] = inp.value; });
     };
     const desenhar = ()=>{ ler(); Certificado.salvarModelo(M); Certificado.previa($("#c-prev"), M, $("#c-nome").value.trim(), $("#c-data").value); };
@@ -345,6 +346,7 @@
     montarAss();
     ["c-nome","c-data","c-local","c-titulo","c-subtitulo","c-abertura","c-corpo","c-vers"].forEach(id=>$("#"+id).oninput = desenhar);
     $("#c-mostrav").onchange = desenhar;
+    $("#c-imagem").onchange = desenhar;
     $("#c-qtd").onchange = ()=>{ ler(); montarAss(); desenhar(); };
     $("#c-restaurar").onclick = ()=>{ const P = Certificado.PADRAO; ["titulo","subtitulo","abertura","corpo","versiculo"].forEach(k=>M[k]=P[k]); M.mostrarVersiculo = true; Certificado.salvarModelo(M); telaCertificados(); };
     $("#c-voltar").onclick = ()=>render();

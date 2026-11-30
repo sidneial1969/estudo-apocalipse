@@ -19,8 +19,18 @@
     versiculo: "“Bem-aventurado é aquele que lê, e também os que ouvem as palavras desta profecia, e guardam as coisas nela escritas.” Apocalipse 1:3",
     local: "Cuiabá – MT",
     assinaturas: [{nome:"Sidnei de Almeida", cargo:"Coordenação do estudo", img:""}, {nome:"", cargo:"Instrutor(a) bíblico(a)", img:""}],
-    qtdAssinaturas: 1
+    qtdAssinaturas: 1,
+    imagemTopo: true
   };
+  // imagem da volta de Jesus na faixa azul de cima (recortada no formato da faixa)
+  const MARCA = {src:"assets/certificado/marca-topo.png", x:150, y:0, w:692, h:240};
+  let marcaDataUrl = null;
+  async function marcaComoDataUrl(){
+    if(marcaDataUrl) return marcaDataUrl;
+    const blob = await (await fetch(MARCA.src)).blob();
+    marcaDataUrl = await new Promise(ok=>{ const r = new FileReader(); r.onload = ()=>ok(r.result); r.readAsDataURL(blob); });
+    return marcaDataUrl;
+  }
 
   function carregarModelo(){
     let m = {}; try{ m = JSON.parse(localStorage.getItem(CHAVE)) || {}; }catch(e){}
@@ -151,7 +161,8 @@
       font-family:${i.f};font-size:${i.tam}px;font-weight:${i.peso||400};${i.it?"font-style:italic;":""}color:${i.cor};
       letter-spacing:${i.esp||0}px;line-height:${i.lh ? `calc(${i.lh} * 1.5em)` : "normal"};white-space:${i.nome?"nowrap":"normal"}">${esc(i.t)}</div>`).join("");
     const imgs = lay.assin.filter(a=>a.img).map(a=>`<img src="${a.img}" style="position:absolute;left:${a.x+15}px;top:424px;width:${a.w-30}px;height:40px;object-fit:contain">`).join("");
-    alvo.innerHTML = `<div class="cert-folha" style="width:${W}px;height:${H}px">${decoracao(lay)}${imgs}${txt}</div>`;
+    const marca = m.imagemTopo ? `<img src="${MARCA.src}" alt="" style="position:absolute;left:${MARCA.x}px;top:${MARCA.y}px;width:${MARCA.w}px;height:${MARCA.h}px">` : "";
+    alvo.innerHTML = `<div class="cert-folha" style="width:${W}px;height:${H}px">${decoracao(lay)}${marca}${imgs}${txt}</div>`;
     const folha = alvo.firstChild, escala = alvo.clientWidth / W;
     folha.style.transform = `scale(${escala})`; alvo.style.height = (H*escala) + "px";
   }
@@ -178,9 +189,10 @@
       CertVibes:{normal:"GreatVibes-Regular.ttf", bold:"GreatVibes-Regular.ttf", italics:"GreatVibes-Regular.ttf", bolditalics:"GreatVibes-Regular.ttf"}
     });
   }
-  function paginaPdf(m, nome, dataIso, primeira){
+  function paginaPdf(m, nome, dataIso, primeira, marca){
     const lay = layout(m, nome, dataIso);
     const conteudo = [{svg: decoracao(lay), width: W, height: H, absolutePosition:{x:0, y:0}}];
+    if(marca) conteudo.push({image: marca, width: MARCA.w, height: MARCA.h, absolutePosition:{x:MARCA.x, y:MARCA.y}});
     lay.assin.filter(a=>a.img).forEach(a=>conteudo.push({image:a.img, fit:[a.w-30, 40], absolutePosition:{x:a.x+15, y:424}}));
     lay.itens.forEach(i=>{
       const nomeItem = i.nome && !nome;
@@ -195,8 +207,9 @@
   async function gerarPdf(m, nomes, dataIso, arquivo){
     await carregarFontesTela();
     await prepararPdfMake();
+    const marca = m.imagemTopo ? await marcaComoDataUrl() : null;
     const content = [];
-    nomes.forEach((n,i)=>content.push(...paginaPdf(m, n, dataIso, i===0)));
+    nomes.forEach((n,i)=>content.push(...paginaPdf(m, n, dataIso, i===0, marca)));
     window.pdfMake.createPdf({pageSize:"A4", pageOrientation:"landscape", pageMargins:[0,0,0,0], content,
       info:{title:"Certificado — Apocalipse: Revelações de Esperança"}}).download(arquivo);
   }
