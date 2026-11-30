@@ -87,26 +87,30 @@
 
   function telaInicio(){
     app.innerHTML = `
-      <section class="capa">${RAIOS}
-        <div class="sub">Estudo bíblico online</div>
-        <h1>Apocalipse<br>Revelações de Esperança</h1>
-        <p>21 lições para descobrir, no último livro da Bíblia, a esperança de que você precisa para viver. Estude no seu ritmo, ouça as lições e baixe suas respostas em PDF.</p>
-        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px;position:relative">
-          <a class="btn btn-cl" href="#/cadastro">Começar agora</a>
-          <a class="btn btn-sec" href="#/entrar" style="background:rgba(255,255,255,.15);color:#fff">Já tenho cadastro</a>
+      <section class="capa capa-nova">
+        <div class="capa-conteudo">
+          <div class="sub">Estudo bíblico online · 21 lições</div>
+          <h1><span class="capa-t1">Apocalipse</span><span class="capa-t2">Revelações de Esperança</span></h1>
+          <div class="capa-orn" aria-hidden="true"><i></i><b>✦</b><i></i></div>
+          <p>Descubra, no último livro da Bíblia, a esperança de que você precisa para viver. Estude no seu ritmo, ouça as lições e baixe suas respostas em PDF.</p>
+          <div class="capa-botoes">
+            <a class="btn btn-dourado btn-grande" href="#/cadastro">Começar agora</a>
+            <a class="btn btn-vidro btn-grande" href="#/entrar">Já tenho cadastro</a>
+          </div>
         </div>
       </section>
-      <div class="container">
-        <div class="cartao">
-          <h2>Como funciona</h2>
-          <p>📖 <b>Leia</b> cada lição e abra as passagens bíblicas com um toque.<br>
-             🎧 <b>Ouça</b> o conteúdo e os comentários em áudio.<br>
-             ✍️ <b>Responda</b> as perguntas — suas respostas ficam salvas.<br>
-             📄 <b>Baixe</b> a lição preenchida em PDF quando quiser.</p>
+      <section class="como-funciona">
+        <h2>Como funciona</h2>
+        <div class="cf-grade">
+          <div class="cf-item"><span class="cf-ic">📖</span><b>Leia</b><p>Cada lição com as passagens bíblicas a um toque.</p></div>
+          <div class="cf-item"><span class="cf-ic">🎧</span><b>Ouça</b><p>O conteúdo e os comentários em áudio.</p></div>
+          <div class="cf-item"><span class="cf-ic">✍️</span><b>Responda</b><p>Suas respostas ficam salvas automaticamente.</p></div>
+          <div class="cf-item"><span class="cf-ic">📄</span><b>Baixe</b><p>A lição preenchida em PDF quando quiser.</p></div>
         </div>
-        ${CREDITO()}
-      </div>`;
+      </section>
+      <div class="container">${CREDITO()}</div>`;
   }
+
 
   // ---------------- Termo LGPD ----------------
   function termoHTML(){
@@ -335,19 +339,11 @@
 
   // ---------------- Lição ----------------
   function cabecalho(num, titulo){
-    // ilustração original (vetorial): luz se abrindo sobre um livro
     return `<header class="cab-licao">
-      <svg viewBox="0 0 800 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs><radialGradient id="luz" cx="70%" cy="35%" r="60%"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
-        <rect width="800" height="220" fill="url(#luz)"/>
-        ${Array.from({length:14},(_,i)=>`<path d="M560 90 L${560+700*Math.cos((i*13-90)*Math.PI/180)} ${90+700*Math.sin((i*13-90)*Math.PI/180)} L${560+700*Math.cos((i*13-86)*Math.PI/180)} ${90+700*Math.sin((i*13-86)*Math.PI/180)}Z" fill="#fff" opacity=".06"/>`).join("")}
-        <g transform="translate(470 120)" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.5">
-          <path d="M0 40 Q45 22 90 40 Q135 22 180 40 L180 0 Q135 -18 90 0 Q45 -18 0 0Z"/><path d="M90 0 V40"/>
-        </g>
-      </svg>
       <div class="faixa"><div class="losango-g"><span>${num}</span></div><h1>${esc(titulo)}</h1></div>
     </header>`;
   }
+
 
   // Cada pergunta tem "partes"; a resposta de cada parte fica em respostas["<n>_<i>"]
   const chave = (q,i) => `${q.n}_${i}`;
@@ -806,7 +802,7 @@
   function aplicarTema(t){
     document.documentElement.dataset.tema = t;
     const b = $("#btn-tema"); if(b){ b.textContent = t==="escuro" ? "☀️" : "🌙"; b.title = t==="escuro" ? "Usar tema claro" : "Usar tema escuro"; b.setAttribute("aria-label", b.title); }
-    const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = t==="escuro" ? "#120f1f" : "#2e2563";
+    const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = "#0b1430";
   }
   aplicarTema(document.documentElement.dataset.tema || "claro");
   $("#btn-tema").onclick = ()=>{
