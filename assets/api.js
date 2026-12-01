@@ -7,6 +7,10 @@
   const DEMO_KEY = "apoc_demo_db";
 
   function soDigitos(s){ return String(s||"").replace(/\D/g,""); }
+  function telCanon(s){ const t=String(s||"").trim(); let d=soDigitos(t).replace(/^0+/,""); if(!t.startsWith("+")&&(d.length===10||d.length===11)) d="55"+d; return d; }
+  function telIgual(a,b){ const x=telCanon(a), y=telCanon(b); if(!x||!y) return false; if(x===y) return true;
+    const sem9=v=>(v.length===13&&v.startsWith("55")&&v[4]==="9")?v.slice(0,4)+v.slice(5):v; return x.startsWith("55")&&y.startsWith("55")&&sem9(x)===sem9(y); }
+  const codigosDemo = {};
   function agora(){ return new Date().toISOString(); }
   function novoId(){ return "A" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2,6).toUpperCase(); }
 
@@ -25,7 +29,7 @@
       const email = String(d.email||"").trim().toLowerCase();
       const ex = db.alunos.find(a=>a.email===email);
       if(ex){
-        if(soDigitos(ex.telefone)!==soDigitos(d.telefone)) return {ok:false, erro:"Este e-mail já está cadastrado. Use “Já tenho cadastro” para entrar."};
+        if(!telIgual(ex.telefone, d.telefone)) return {ok:false, emailExiste:true, erro:"Este e-mail já está cadastrado com outro telefone. Use “Não consigo entrar” para receber um código no seu e-mail."};
         return {ok:true, existente:true, aluno:ex, progresso:progressoDe(db, ex.id)};
       }
       const a = {id:novoId(), data_cadastro:agora(), nome:d.nome, email, telefone:d.telefone, cidade:d.cidade, uf:d.uf,
@@ -36,8 +40,8 @@
     },
     entrar(d){
       const db = dbLer();
-      const ex = db.alunos.find(a=>a.email===String(d.email||"").trim().toLowerCase() && soDigitos(a.telefone)===soDigitos(d.telefone));
-      if(!ex) return {ok:false, erro:"Não encontramos cadastro com esse e-mail e telefone."};
+      const ex = db.alunos.find(a=>a.email===String(d.email||"").trim().toLowerCase() && telIgual(a.telefone, d.telefone));
+      if(!ex) return {ok:false, erro:"Não encontramos cadastro com esse e-mail e telefone. Se não lembrar o telefone usado, toque em “Não consigo entrar” para receber um código no e-mail."};
       return {ok:true, aluno:ex, progresso:progressoDe(db, ex.id)};
     },
     salvar(d){
@@ -74,6 +78,29 @@
       g.liberadas = g.liberadas.filter(x=>x!==Number(d.licao)); if(d.liberar) g.liberadas.push(Number(d.licao)); g.liberadas.sort((a,b)=>a-b);
       try{ localStorage.setItem("apoc_demo_gab", JSON.stringify(g)); }catch(e){}
       return {ok:true, liberadas:g.liberadas};
+    },
+    recuperarPedir(d){
+      const email = String(d.email||"").trim().toLowerCase();
+      const a = dbLer().alunos.find(x=>x.email===email);
+      const r = {ok:true, msg:"Se este e-mail estiver cadastrado, enviamos um código de 6 números. Confira também a caixa de spam."};
+      if(a){ codigosDemo[email] = String(Math.floor(100000+Math.random()*900000)); r.demoCodigo = codigosDemo[email]; }
+      return r;
+    },
+    recuperarConfirmar(d){
+      const email = String(d.email||"").trim().toLowerCase();
+      if(!codigosDemo[email]) return {ok:false, erro:"Código vencido ou não pedido. Peça um novo código."};
+      if(String(d.codigo||"").replace(/\D/g,"")!==codigosDemo[email]) return {ok:false, erro:"Código incorreto. Confira os 6 números do e-mail."};
+      delete codigosDemo[email];
+      const db = dbLer(), a = db.alunos.find(x=>x.email===email);
+      return a ? {ok:true, aluno:a, progresso:progressoDe(db, a.id)} : {ok:false, erro:"Cadastro não encontrado."};
+    },
+    excluirAluno(d){
+      if(d.senha!=="demo") return {ok:false, erro:"Senha incorreta."};
+      const db = dbLer(), a = db.alunos.find(x=>x.id===d.id);
+      if(!a) return {ok:false, erro:"Aluno não encontrado (talvez já excluído)."};
+      if(d.modo==="anonimizar") Object.assign(a,{nome:"Anônimo",email:"",telefone:"",igreja:"",turma:"",aceite_lgpd:"ANONIMIZADO",data_aceite:agora()});
+      else { db.alunos=db.alunos.filter(x=>x.id!==d.id); db.respostas=db.respostas.filter(x=>x.id_aluno!==d.id); db.acessos=db.acessos.filter(x=>x.id_aluno!==d.id); }
+      dbGravar(db); return {ok:true, modo:d.modo};
     },
     admin(d){
       if(d.senha!=="demo") return {ok:false, erro:"Senha incorreta. No modo demonstração a senha é: demo"};

@@ -203,9 +203,9 @@
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="flex:1">Todos os alunos (${lista.length})</h3><button class="btn btn-sec btn-peq" id="csv">⬇ Exportar planilha (CSV)</button></div>
         <div class="tab-wrap"><table><tr>
           ${[["nome","Nome"],["email","E-mail"],["telefone","WhatsApp"],["cidade","Cidade"],["turma","Igreja/turma"],["data_cadastro","Cadastro"],["licao_atual","Lição atual"],["licoes_concluidas","Concluídas"],["ultimo_acesso","Último acesso"]]
-            .map(([k,t])=>`<th data-ord="${k}">${t}${F.ordem===k?(F.desc?" ▾":" ▴"):""}</th>`).join("")}<th>Acertos</th><th>Situação</th></tr>
+            .map(([k,t])=>`<th data-ord="${k}">${t}${F.ordem===k?(F.desc?" ▾":" ▴"):""}</th>`).join("")}<th>Acertos</th><th>Situação</th><th>LGPD</th></tr>
           ${lista.map(a=>{ const d=dias(a.ultimo_acesso); const st = d<7?`<span class="pill ativo">Ativo</span>`:d<15?`<span class="pill morno">Esfriando</span>`:`<span class="pill parado">Parado</span>`;
-            return `<tr><td>${esc(a.nome)}</td><td>${esc(a.email)}</td><td>${wa(a)}</td><td>${esc(cidadeDe(a))}</td><td>${esc(a.turma||a.igreja||"—")}</td><td>${fmt(a.data_cadastro)}</td><td>${a.licao_atual||"—"}</td><td>${a.licoes_concluidas||0}/${C.totalLicoes}</td><td>${fmt(a.ultimo_acesso)}</td><td>${mediaPct(porAluno[a.id])!==null ? mediaPct(porAluno[a.id])+"%" : "—"}</td><td>${Number(a.licoes_concluidas)>=C.totalLicoes?`<span class="pill ativo">Concluiu</span>`:st}</td></tr>`;}).join("")||`<tr><td colspan=11>Nenhum aluno</td></tr>`}
+            return `<tr><td>${esc(a.nome)}</td><td>${esc(a.email)}</td><td>${wa(a)}</td><td>${esc(cidadeDe(a))}</td><td>${esc(a.turma||a.igreja||"—")}</td><td>${fmt(a.data_cadastro)}</td><td>${a.licao_atual||"—"}</td><td>${a.licoes_concluidas||0}/${C.totalLicoes}</td><td>${fmt(a.ultimo_acesso)}</td><td>${mediaPct(porAluno[a.id])!==null ? mediaPct(porAluno[a.id])+"%" : "—"}</td><td>${a.aceite_lgpd==="ANONIMIZADO"?`<span class="pill">Anonimizado</span>`:Number(a.licoes_concluidas)>=C.totalLicoes?`<span class="pill ativo">Concluiu</span>`:st}</td><td><button class="btn-lgpd" data-remover="${esc(a.id)}" title="Excluir ou anonimizar">🗑</button></td></tr>`;}).join("")||`<tr><td colspan=12>Nenhum aluno</td></tr>`}
         </table></div>
       </div>
       <p class="credito">A planilha do Google tem todos os dados completos (abas Alunos, Respostas e Acessos).</p>${window.CONFIG && CONFIG.DESENVOLVEDOR ? `<p class="assinatura-site">Desenvolvimento: ${esc(CONFIG.DESENVOLVEDOR)} · Versão ${esc(CONFIG.VERSAO_SITE||"1.0")}${CONFIG.DATA_VERSAO?` · ${esc(CONFIG.DATA_VERSAO)}`:""}</p>` : ""}`;
@@ -225,6 +225,48 @@
       else { alertaBox(r && r.erro || "Não foi possível alterar."); render(); }
     });
     $$("[data-conferir]").forEach(b=>b.onclick = ()=>conferir(Number(b.dataset.conferir)));
+    $$("[data-remover]").forEach(b=>b.onclick = ()=>removerAluno(b.dataset.remover));
+  }
+
+  // ---------- LGPD: excluir ou anonimizar um aluno ----------
+  function removerAluno(id){
+    const a = (D.alunos||[]).find(x=>x.id===id); if(!a) return;
+    const anon = a.aceite_lgpd==="ANONIMIZADO";
+    const nResp = (D.respostas||[]).filter(r=>r.id_aluno===id).length;
+    const f = document.createElement("div"); f.className = "modal-fundo";
+    f.innerHTML = `<div class="modal"><button class="fecha">✕</button>
+      <h3>Remover dados de ${esc(a.nome)}</h3>
+      <p class="dica">${esc(a.email||"sem e-mail")} · ${esc(a.telefone||"sem telefone")} · ${esc(cidadeDe(a))} · ${nResp} lição(ões) com respostas</p>
+      ${anon?"":`<div class="op-lgpd">
+        <b>Anonimizar</b>
+        <p>Apaga nome, e-mail, telefone e igreja. Ficam só a cidade e o progresso, sem identificar a pessoa, para as estatísticas do curso. A pessoa <b>não consegue mais entrar</b> e <b>não recebe certificado</b>.</p>
+        <button class="btn btn-sec" data-modo="anonimizar">Anonimizar</button></div>`}
+      <div class="op-lgpd op-perigo">
+        <b>Excluir tudo</b>
+        <p>Apaga o cadastro, todas as respostas e os registros de acesso. Some também das estatísticas. <b>Não dá para desfazer.</b></p>
+        <label class="conf-lgpd"><input type="checkbox" id="conf-exc"> Confirmo que quero excluir definitivamente</label>
+        <button class="btn btn-perigo" data-modo="excluir" disabled>Excluir definitivamente</button></div>
+      <div class="erro" id="erro-lgpd"></div></div>`;
+    f.onclick = e=>{ if(e.target===f || e.target.classList.contains("fecha")) f.remove(); };
+    document.body.appendChild(f);
+    const be = f.querySelector('[data-modo="excluir"]');
+    f.querySelector("#conf-exc").onchange = e=>{ be.disabled = !e.target.checked; };
+    f.querySelectorAll("[data-modo]").forEach(b=>b.onclick = async ()=>{
+      const modo = b.dataset.modo;
+      f.querySelectorAll("button[data-modo]").forEach(x=>x.disabled=true); b.textContent = "Aguarde…";
+      const r = await API.chamar("excluirAluno", {senha, id, modo});
+      if(r && r.ok){
+        if(modo==="excluir"){
+          D.alunos = D.alunos.filter(x=>x.id!==id); D.respostas = (D.respostas||[]).filter(x=>x.id_aluno!==id); D.acessos = (D.acessos||[]).filter(x=>x.id_aluno!==id);
+        } else Object.assign(a, {nome:"Anônimo", email:"", telefone:"", igreja:"", turma:"", aceite_lgpd:"ANONIMIZADO"});
+        f.remove(); render();
+        alertaBox(modo==="excluir" ? "Aluno excluído com todos os dados." : "Dados pessoais apagados. O aluno agora aparece como “Anônimo”.");
+      } else {
+        f.querySelector("#erro-lgpd").textContent = /inválida/i.test(r&&r.erro||"") ? "O Apps Script ainda está na versão antiga. Atualize o Code.gs e publique uma nova versão." : (r && r.erro || "Não foi possível concluir.");
+        b.textContent = modo==="excluir" ? "Excluir definitivamente" : "Anonimizar";
+        f.querySelectorAll("button[data-modo]").forEach(x=>x.disabled = x.dataset.modo==="excluir" && !f.querySelector("#conf-exc").checked);
+      }
+    });
   }
 
   function alertaBox(msg){
@@ -276,7 +318,7 @@
   function telaCertificados(){
     const M = Certificado.carregarModelo();
     const agoraL = new Date(), hojeIso = `${agoraL.getFullYear()}-${String(agoraL.getMonth()+1).padStart(2,"0")}-${String(agoraL.getDate()).padStart(2,"0")}`; // data local (não UTC)
-    const alunos = (D && D.alunos || []).slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));
+    const alunos = (D && D.alunos || []).filter(a=>a.aceite_lgpd!=="ANONIMIZADO").slice().sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));
     const formados = alunos.filter(a=>Number(a.licoes_concluidas)>=C.totalLicoes);
     app.innerHTML = `
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px">

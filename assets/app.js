@@ -38,6 +38,11 @@
     for(const n of lista){
       const r = await API.chamar("salvar", {id:E.aluno.id, licao:n, dados:E.progresso[n]});
       if(r && r.ok) E.pendentes = E.pendentes.filter(x=>x!==n);
+      else if(r && r.erro==="Aluno não encontrado"){   // cadastro excluído pelo responsável (LGPD)
+        E = {aluno:null, progresso:{}, pendentes:[]}; gravar();
+        toast("Seu cadastro foi removido deste estudo. Para participar de novo, faça um novo cadastro.", 6000);
+        location.hash = "#/"; rota(); return;
+      }
     }
     gravar();
     const s = $("#status-salvo"); if(s) s.textContent = E.pendentes.length ? "Salvo neste aparelho" : "✓ Respostas salvas";
@@ -74,6 +79,7 @@
     window.scrollTo(0,0);
     if(pag==="cadastro") return telaCadastro();
     if(pag==="entrar") return telaEntrar();
+    if(pag==="recuperar") return telaRecuperar();
     if(!E.aluno) return telaInicio();
     if(pag==="apresentacao") return telaApresentacao();
     if(pag==="recursos") return telaRecursos();
@@ -158,6 +164,52 @@
   });
   if("serviceWorker" in navigator && location.protocol!=="file:"){
     window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+  }
+
+  // ---------------- Recuperar acesso (código por e-mail) ----------------
+  let emailRecuperar = "";
+  document.addEventListener("click", e=>{ const a = e.target.closest(".ir-recuperar"); if(a) emailRecuperar = a.dataset.email || ""; });
+  function telaRecuperar(){
+    app.innerHTML = `<div class="container"><div class="cartao">
+      <h2>Não consigo entrar</h2>
+      <p class="dica">Vamos mandar um <b>código de 6 números</b> para o e-mail do seu cadastro. Com ele você entra sem precisar do telefone.</p>
+      <form id="f1">
+        <div class="campo"><label>E-mail do cadastro</label><input name="email" type="email" required autocomplete="email" value="${esc(emailRecuperar)}"></div>
+        <div class="erro" id="erro1"></div>
+        <button class="btn btn-pri" style="width:100%">Enviar código para o e-mail</button>
+      </form>
+      <form id="f2" class="oculto">
+        <p class="ok-msg" id="msg2"></p>
+        <div class="campo"><label>Código recebido</label><input name="codigo" class="campo-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required></div>
+        <div class="erro" id="erro2"></div>
+        <button class="btn btn-dourado" style="width:100%">Entrar</button>
+        <p style="text-align:center;margin-top:12px"><a href="#" id="reenviar">Não chegou? Enviar de novo</a></p>
+      </form>
+      <p class="dica" style="margin-top:16px">Não tem mais acesso a esse e-mail? Escreva para ${emailContato()}.</p>
+      <p style="text-align:center;margin-top:12px"><a href="#/entrar">← Voltar para Entrar</a></p>
+    </div>${CREDITO()}</div>`;
+    const f1=$("#f1"), f2=$("#f2");
+    const pedir = async ()=>{
+      const b=f1.querySelector("button"); b.disabled=true; b.textContent="Enviando…"; $("#erro1").textContent="";
+      const r = await API.chamar("recuperarPedir", {email:f1.email.value});
+      b.disabled=false; b.textContent="Enviar código para o e-mail";
+      if(!r.ok){ $("#erro1").textContent = /inválida/i.test(r.erro||"") ? "A recuperação por e-mail ainda está sendo ativada. Tente mais tarde ou fale com o responsável." : r.erro; return false; }
+      emailRecuperar = f1.email.value;
+      $("#msg2").innerHTML = `${esc(r.msg)}<br><b>${esc(f1.email.value)}</b>${r.demoCodigo?`<br><small>(modo demonstração: o código é ${r.demoCodigo})</small>`:""}`;
+      f2.classList.remove("oculto"); f1.querySelector("button").textContent="Enviar outro código";
+      f2.codigo.value=""; f2.codigo.focus(); return true;
+    };
+    f1.onsubmit = e=>{ e.preventDefault(); pedir(); };
+    $("#reenviar").onclick = e=>{ e.preventDefault(); pedir(); };
+    f2.codigo.addEventListener("input", ()=>{ f2.codigo.value = f2.codigo.value.replace(/\D/g,"").slice(0,6); });
+    f2.onsubmit = async e=>{
+      e.preventDefault();
+      const b=f2.querySelector("button"); b.disabled=true; b.textContent="Conferindo…";
+      const r = await API.chamar("recuperarConfirmar", {email:f1.email.value, codigo:f2.codigo.value});
+      b.disabled=false; b.textContent="Entrar";
+      if(!r.ok){ $("#erro2").textContent = r.erro; return; }
+      entrarCom(r); toast(`Bem-vindo de volta! Seu telefone cadastrado é ${r.aluno.telefone || "—"}.`, 5000);
+    };
   }
 
   // ---------------- Termo LGPD ----------------
@@ -329,7 +381,10 @@
       const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Aguarde…";
       const r = await API.chamar("cadastrar", d);
       b.disabled = false; b.textContent = "Começar o estudo";
-      if(!r.ok){ $("#erro").textContent = r.erro || "Não foi possível cadastrar."; return; }
+      if(!r.ok){
+        $("#erro").innerHTML = esc(r.erro || "Não foi possível cadastrar.") + (r.emailExiste||/já está cadastrado/.test(r.erro||"") ? ` <a href="#/recuperar" data-email="${esc(d.email)}" class="ir-recuperar">Receber código no e-mail</a>` : "");
+        return;
+      }
       entrarCom(r);
       if(r.existente) toast("Bem-vindo de volta!");
     };
@@ -344,15 +399,20 @@
         <div class="erro" id="erro"></div>
         <button class="btn btn-pri" style="width:100%">Entrar</button>
       </form>
-      <p style="text-align:center;margin-top:16px"><a href="#/cadastro">Ainda não tenho cadastro</a></p>
+      <p style="text-align:center;margin-top:16px"><a href="#/recuperar" class="link-recuperar">🔑 Não consigo entrar / não lembro o telefone</a></p>
+      <p style="text-align:center;margin-top:8px"><a href="#/cadastro">Ainda não tenho cadastro</a></p>
     </div></div>`;
     ligarTelefone($("#f"));
     $("#f").onsubmit = async e=>{
       e.preventDefault();
       const tel = lerTelefone(e.target);
       if(tel.erro){ $("#erro").textContent = tel.erro; return; }
-      const r = await API.chamar("entrar", {email:e.target.email.value, telefone:tel.valor});
-      if(!r.ok){ $("#erro").textContent = r.erro; return; }
+      const email = e.target.email.value;
+      let r = await API.chamar("entrar", {email, telefone:tel.valor});
+      if(!r.ok && !r.offline && e.target.tel_pais.value==="BR"){   // cadastros antigos gravados com +55
+        const r2 = await API.chamar("entrar", {email, telefone:"+55 "+tel.valor}); if(r2.ok) r = r2;
+      }
+      if(!r.ok){ $("#erro").innerHTML = `${esc(r.erro)}${r.offline?"":` <a href="#/recuperar" data-email="${esc(email)}" class="ir-recuperar">Receber código no e-mail</a>`}`; return; }
       entrarCom(r); toast("Bem-vindo de volta!");
     };
   }

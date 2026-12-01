@@ -410,3 +410,21 @@ h2{font-family:var(--titulo)}
 .tel-ddi input[readonly]{width:2.4em;pointer-events:none}
 .tel-pais input[name=telefone]{flex:1;min-width:0}
 .tel-ajuda{display:block;margin-top:4px;font-size:.8rem}
+
+/* ===== Recuperar acesso ===== */
+.ok-msg{background:#e9f6ee;color:#1c5a35;border-radius:10px;padding:10px 12px;font-size:.92rem;line-height:1.45}
+[data-tema="escuro"] .ok-msg{background:#173226;color:#bfe8cf}
+.campo-codigo{font-size:1.6rem!important;letter-spacing:.5em;text-align:center;font-weight:700}
+.erro a{font-weight:600;white-space:nowrap}
+.link-recuperar{font-weight:600}
+
+/* ===== Admin: LGPD ===== */
+.btn-lgpd{background:transparent;border:1px solid var(--linha);border-radius:8px;padding:3px 8px;cursor:pointer;font-size:1rem}
+.btn-lgpd:hover{border-color:#b3261e;background:#fdecea}
+.op-lgpd{border:1px solid var(--linha);border-radius:12px;padding:12px 14px;margin-top:12px}
+.op-lgpd p{margin:4px 0 10px;font-size:.92rem}
+.op-perigo{border-color:#e8b4ae;background:#fff7f6}
+[data-tema="escuro"] .op-perigo{background:#2a1517;border-color:#5c2a2a}
+.btn-perigo{background:#b3261e;color:#fff;border:0}
+.btn-perigo:disabled{opacity:.45;cursor:not-allowed}
+.conf-lgpd{display:flex;gap:8px;align-items:center;font-size:.9rem;margin-bottom:10px}
