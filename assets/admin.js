@@ -259,8 +259,9 @@
     };
   }
   function wa(a){
-    let n = String(a.telefone||"").replace(/\D/g,""); if(!n) return "—";
-    if(n.length<=11) n = "55"+n;
+    const t = String(a.telefone||"").trim();
+    let n = t.replace(/\D/g,""); if(!n) return "—";
+    if(!t.startsWith("+") && n.length<=11) n = "55"+n;
     const msg = encodeURIComponent(`Olá, ${String(a.nome).split(" ")[0]}! Tudo bem? Vi que você começou o estudo “Apocalipse: Revelações de Esperança”. Posso ajudar em alguma coisa?`);
     return `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${msg}">${esc(a.telefone)}</a>`;
   }

@@ -168,7 +168,7 @@
       <h4>1. Quem guarda os seus dados</h4>
       <p>Os dados são guardados pelo responsável por este site de estudo bíblico${CFG.RESPONSAVEL_NOME?` (${esc(CFG.RESPONSAVEL_NOME)})`:""}, que pode ser contatado pelo e-mail ${emailContato()}.</p>
       <h4>2. Quais dados coletamos</h4>
-      <p>Nome, e-mail, telefone/WhatsApp, cidade e estado, igreja ou instrutor (opcional), as respostas que você registrar nas lições, seu progresso no curso e registros de acesso (data, lição acessada e tipo de aparelho).</p>
+      <p>Nome, e-mail, telefone/WhatsApp (com o país), cidade, estado ou país, igreja ou instrutor (opcional), as respostas que você registrar nas lições, seu progresso no curso e registros de acesso (data, lição acessada e tipo de aparelho).</p>
       <h4>3. Para que usamos</h4>
       <p>(a) permitir que você faça o curso e recupere suas respostas em qualquer aparelho; (b) acompanhar seu progresso e oferecer apoio de um instrutor, se você desejar; (c) enviar avisos sobre o curso e convites para atividades relacionadas; (d) gerar relatórios estatísticos internos sobre o uso do curso.</p>
       <h4>4. Base legal</h4>
@@ -195,6 +195,91 @@
     return f;
   }
 
+  // ---------------- Telefone com país ----------------
+  // [código ISO, nome, DDI, mínimo e máximo de dígitos do número nacional]
+  const PAISES = [
+    ["BR","Brasil","55",10,11],["PT","Portugal","351",9,9],["US","Estados Unidos","1",10,10],["CA","Canadá","1",10,10],
+    ["AR","Argentina","54",10,11],["BO","Bolívia","591",8,8],["CL","Chile","56",9,9],["CO","Colômbia","57",10,10],
+    ["EC","Equador","593",9,9],["GY","Guiana","592",7,7],["GF","Guiana Francesa","594",9,9],["MX","México","52",10,10],
+    ["PY","Paraguai","595",9,9],["PE","Peru","51",9,9],["SR","Suriname","597",7,7],["UY","Uruguai","598",8,8],
+    ["VE","Venezuela","58",10,10],["AO","Angola","244",9,9],["CV","Cabo Verde","238",7,7],["GW","Guiné-Bissau","245",7,9],
+    ["MZ","Moçambique","258",9,9],["ST","São Tomé e Príncipe","239",7,7],["TL","Timor-Leste","670",7,8],
+    ["DE","Alemanha","49",10,11],["BE","Bélgica","32",8,9],["ES","Espanha","34",9,9],["FR","França","33",9,9],
+    ["NL","Holanda (Países Baixos)","31",9,9],["IE","Irlanda","353",9,9],["IT","Itália","39",9,11],
+    ["GB","Reino Unido","44",10,10],["CH","Suíça","41",9,9],["AU","Austrália","61",9,9],["AE","Emirados Árabes","971",8,9],
+    ["IL","Israel","972",8,9],["JP","Japão","81",10,10],["ZA","África do Sul","27",9,9],["OUTRO","Outro país","",4,14]
+  ];
+  const bandeira = c => c.length===2 ? String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))) : "🌐";
+  const paisDe = c => PAISES.find(p=>p[0]===c) || PAISES[0];
+  const opcoesPais = (sel, comDDI) => PAISES.map(([c,n,ddi])=>`<option value="${c}" ${c===sel?"selected":""}>${bandeira(c)} ${n}${comDDI&&ddi?` (+${ddi})`:""}</option>`).join("");
+  function campoTelefone(){
+    return `<div class="campo"><label>Telefone / WhatsApp</label>
+      <div class="tel-pais">
+        <span class="tel-sel"><span class="tel-band" aria-hidden="true">${bandeira("BR")}<i>▾</i></span><select name="tel_pais" aria-label="País do telefone">${opcoesPais("BR",true)}</select></span>
+        <span class="tel-ddi">+<input name="tel_ddi" value="55" inputmode="numeric" maxlength="4" aria-label="Código do país" readonly></span>
+        <input name="telefone" type="tel" required placeholder="(65) 99999-9999" autocomplete="tel-national" inputmode="tel">
+      </div>
+      <small class="dica tel-ajuda">Brasil: DDD + número. De outro país? Escolha o país ou digite o número começando com + e o código.</small>
+    </div>`;
+  }
+  function formatarBR(d){
+    if(d.length<=2) return d;
+    if(d.length<=6) return `(${d.slice(0,2)}) ${d.slice(2)}`;
+    if(d.length<=10) return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;
+    return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7,11)}`;
+  }
+  // liga o seletor de país, o código e a máscara do número; aoMudar(paisISO) avisa a troca
+  function ligarTelefone(f, aoMudar){
+    const sel=f.tel_pais, ddi=f.tel_ddi, tel=f.telefone;
+    const aplicar = ()=>{
+      const p = paisDe(sel.value);
+      const bd = f.querySelector(".tel-band"); if(bd) bd.innerHTML = `${bandeira(p[0])}<i>▾</i>`;
+      ddi.readOnly = p[0]!=="OUTRO"; if(p[0]!=="OUTRO") ddi.value = p[2]; else if(!ddi.value || ddi.readOnly) ddi.value="";
+      tel.placeholder = p[0]==="BR" ? "(65) 99999-9999" : "número com código de área";
+      if(p[0]==="OUTRO" && !ddi.value) ddi.focus();
+      if(aoMudar) aoMudar(p[0]);
+    };
+    sel.onchange = ()=>{ aplicar(); tel.dispatchEvent(new Event("input")); };
+    tel.addEventListener("input", ()=>{
+      let v = tel.value.trim();
+      if(v==="+" || v==="0" || v==="00") return;   // começando a digitar o código do país
+      // número digitado com +código (ou 00código): descobre o país sozinho
+      if(/^(\+|00)\d/.test(v)){
+        const dig = v.replace(/^00/,"").replace(/\D/g,"");
+        const cand = PAISES.filter(p=>p[2] && dig.startsWith(p[2])).sort((a,b)=>b[2].length-a[2].length);
+        if(cand.length && dig.length>cand[0][2].length){
+          // +1 serve para EUA e Canadá: mantém o que já estiver escolhido entre os dois
+          const esc1 = cand.find(p=>p[0]===sel.value && p[2]===cand[0][2]) || cand[0];
+          sel.value = esc1[0]; aplicar(); v = dig.slice(esc1[2].length);
+        } else return;
+      }
+      if(sel.value==="BR"){
+        let d = v.replace(/\D/g,"");
+        if(d.length>11 && d.startsWith("55")) d = d.slice(2);
+        if(d.startsWith("0")) d = d.replace(/^0+/,"");
+        tel.value = formatarBR(d.slice(0,11));
+      } else if(v!==tel.value) tel.value = v;
+    });
+    ddi.addEventListener("input", ()=>{ ddi.value = ddi.value.replace(/\D/g,""); });
+    aplicar();
+  }
+  // valida e devolve o telefone no formato guardado (Brasil sem +55, como sempre foi; exterior com +código)
+  function lerTelefone(f){
+    const p = paisDe(f.tel_pais.value), d = f.telefone.value.replace(/\D/g,"");
+    if(p[0]==="BR"){
+      if(d.length<10 || d.length>11) return {erro:"Telefone do Brasil: informe o DDD + número (10 ou 11 dígitos)."};
+      if(!/^[1-9][1-9]/.test(d)) return {erro:"DDD inválido. Confira os dois primeiros números."};
+      if(d.length===11 && d[2]!=="9") return {erro:"Celular com 11 dígitos deve ter o 9 depois do DDD."};
+      return {valor: formatarBR(d)};
+    }
+    const ddi = (p[0]==="OUTRO" ? f.tel_ddi.value : p[2]).replace(/\D/g,"");
+    if(!ddi || ddi.length>4) return {erro:"Informe o código do país (ex.: 351 para Portugal)."};
+    if(ddi==="55") return {erro:"O código +55 é do Brasil: escolha Brasil na lista."};
+    if(d.length<p[3] || d.length>p[4]) return {erro:`Telefone de ${p[1]}: o número deve ter ${p[3]===p[4]?p[3]:p[3]+" a "+p[4]} dígitos (sem o código +${ddi}).`};
+    if((ddi+d).length<10 || (ddi+d).length>15) return {erro:"Confira o número: está curto ou longo demais."};
+    return {valor:`+${ddi} ${d}`};
+  }
+
   // ---------------- Cadastro / entrar ----------------
   const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
   function telaCadastro(){
@@ -204,11 +289,13 @@
       <form id="f">
         <div class="campo"><label>Nome completo</label><input name="nome" required autocomplete="name"></div>
         <div class="campo"><label>E-mail</label><input name="email" type="email" required autocomplete="email"></div>
-        <div class="campo"><label>Telefone / WhatsApp</label><input name="telefone" type="tel" required placeholder="(65) 99999-9999" autocomplete="tel"></div>
-        <div class="linha2">
+        ${campoTelefone()}
+        <div class="campo"><label>País onde mora</label><select name="pais">${opcoesPais("BR",false)}</select></div>
+        <div class="linha2" id="linha-local">
           <div class="campo"><label>Cidade</label><input name="cidade" required autocomplete="address-level2"></div>
-          <div class="campo"><label>UF</label><select name="uf" required><option value=""></option>${UFS.map(u=>`<option ${u==="MT"?"selected":""}>${u}</option>`).join("")}</select></div>
+          <div class="campo" id="campo-uf"><label>UF</label><select name="uf" required><option value=""></option>${UFS.map(u=>`<option ${u==="MT"?"selected":""}>${u}</option>`).join("")}</select></div>
         </div>
+        <div class="campo oculto" id="campo-outro-pais"><label>Nome do país</label><input name="pais_nome"></div>
         <div class="campo"><label>Igreja ou instrutor <span class="dica">(opcional)</span></label><input name="igreja"></div>
         <label class="aceite"><input type="checkbox" name="aceite" required>
           <span>Li e aceito o <a href="#" id="ver-termo">Termo de Consentimento (LGPD)</a> para o tratamento dos meus dados pessoais.</span></label>
@@ -218,10 +305,26 @@
       <p style="text-align:center;margin-top:16px"><a href="#/entrar">Já tenho cadastro</a></p>
     </div>${CREDITO()}</div>`;
     $("#ver-termo").onclick = e=>{ e.preventDefault(); modal(termoHTML()); };
-    $("#f").onsubmit = async e=>{
+    const f = $("#f"); let paisMexido = false;
+    const ajustarLocal = ()=>{
+      const br = f.pais.value==="BR", outro = f.pais.value==="OUTRO";
+      $("#campo-uf").classList.toggle("oculto", !br); f.uf.required = br;
+      $("#linha-local").classList.toggle("linha2", br);
+      $("#campo-outro-pais").classList.toggle("oculto", !outro); f.pais_nome.required = outro;
+    };
+    f.pais.onchange = ()=>{ paisMexido = true; ajustarLocal(); };
+    ligarTelefone(f, c=>{ if(!paisMexido){ f.pais.value = c; ajustarLocal(); } });
+    f.onsubmit = async e=>{
       e.preventDefault();
+      const tel = lerTelefone(f);
+      if(tel.erro){ $("#erro").textContent = tel.erro; f.telefone.focus(); return; }
       const d = Object.fromEntries(new FormData(e.target));
-      if(d.telefone.replace(/\D/g,"").length < 10) { $("#erro").textContent="Informe o telefone com DDD."; return; }
+      d.telefone = tel.valor;
+      if(d.pais!=="BR"){
+        const nomePais = d.pais==="OUTRO" ? String(d.pais_nome||"").trim() : paisDe(d.pais)[1];
+        d.cidade = `${String(d.cidade||"").trim()} (${nomePais})`; d.uf = "";
+      }
+      delete d.tel_pais; delete d.tel_ddi; delete d.pais; delete d.pais_nome;
       d.versao_termo = CFG.VERSAO_TERMO; d.turma = E.turma || "";
       const b = e.target.querySelector("button"); b.disabled = true; b.textContent = "Aguarde…";
       const r = await API.chamar("cadastrar", d);
@@ -237,15 +340,18 @@
       <p class="dica">Use o mesmo e-mail e telefone do cadastro para recuperar suas respostas.</p>
       <form id="f">
         <div class="campo"><label>E-mail</label><input name="email" type="email" required></div>
-        <div class="campo"><label>Telefone / WhatsApp</label><input name="telefone" type="tel" required></div>
+        ${campoTelefone()}
         <div class="erro" id="erro"></div>
         <button class="btn btn-pri" style="width:100%">Entrar</button>
       </form>
       <p style="text-align:center;margin-top:16px"><a href="#/cadastro">Ainda não tenho cadastro</a></p>
     </div></div>`;
+    ligarTelefone($("#f"));
     $("#f").onsubmit = async e=>{
       e.preventDefault();
-      const r = await API.chamar("entrar", Object.fromEntries(new FormData(e.target)));
+      const tel = lerTelefone(e.target);
+      if(tel.erro){ $("#erro").textContent = tel.erro; return; }
+      const r = await API.chamar("entrar", {email:e.target.email.value, telefone:tel.valor});
       if(!r.ok){ $("#erro").textContent = r.erro; return; }
       entrarCom(r); toast("Bem-vindo de volta!");
     };

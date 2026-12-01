@@ -397,3 +397,16 @@ h2{font-family:var(--titulo)}
 .passos-inst li{margin:8px 0}
 .ic-compart{display:inline-flex;vertical-align:-3px;color:#0a84ff}
 @media (max-width:640px){.instalar{margin:-24px 12px 0;padding:16px}.instalar-compacto{margin:22px 0 0}.btn-loja{flex:1 1 140px;min-width:0}}
+
+/* ===== Telefone com país ===== */
+.tel-pais{display:flex;gap:6px;align-items:stretch}
+.tel-sel{position:relative;flex:0 0 64px;display:flex}
+.tel-band{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;border:1.5px solid var(--linha);border-radius:10px;background:var(--sup,#fff);font-size:1.35rem;pointer-events:none}
+.tel-band i{font-style:normal;font-size:.7rem;color:var(--suave)}
+.tel-sel select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.tel-sel:focus-within .tel-band{border-color:var(--roxo);box-shadow:0 0 0 3px rgba(31,50,104,.15)}
+.tel-ddi{display:flex;align-items:center;gap:1px;padding:0 6px;flex:0 0 auto;border:1.5px solid var(--linha);border-radius:10px;background:var(--lavanda-cl);font-weight:600;color:var(--texto)}
+.tel-ddi input{width:3.2em;border:0!important;background:transparent!important;padding:0!important;font-weight:600;color:inherit;box-shadow:none!important}
+.tel-ddi input[readonly]{width:2.4em;pointer-events:none}
+.tel-pais input[name=telefone]{flex:1;min-width:0}
+.tel-ajuda{display:block;margin-top:4px;font-size:.8rem}
