@@ -370,7 +370,7 @@ textarea{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:1
 h2{font-family:var(--titulo)}
 
 /* Tema escuro com as mesmas cores */
-[data-tema="escuro"]{--fundo:#0c1226; --sup:#151d38; --lavanda-cl:#1e2747; --linha:#2c3660; --lavanda:#a98d4c; --roxo:#e3c27a; --roxo-med:#c9a35a}
+[data-tema="escuro"]{--fundo:#0c1226; --texto:#e8e6f0; --suave:#a9adc4; --sup:#151d38; --lavanda-cl:#1e2747; --linha:#2c3660; --lavanda:#a98d4c; --roxo:#e3c27a; --roxo-med:#c9a35a}
 [data-tema="escuro"] .pergunta .n{color:#e3c27a}
 [data-tema="escuro"] .compromisso{background:#1a2242;border-color:#3a4370}
 [data-tema="escuro"] .compromisso h3{color:#f3d488}
