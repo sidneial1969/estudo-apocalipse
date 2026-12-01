@@ -99,6 +99,7 @@
           </div>
         </div>
       </section>
+      ${blocoInstalar()}
       <section class="como-funciona">
         <h2>Como funciona</h2>
         <div class="cf-grade">
@@ -111,6 +112,53 @@
       <div class="container">${CREDITO()}</div>`;
   }
 
+
+  // ---------------- Instalar no celular (PWA) ----------------
+  const IC_IPHONE = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="1.8" width="12" height="20.4" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="10" y="3.6" width="4" height="1.3" rx=".65" fill="currentColor"/><circle cx="12" cy="19.2" r="1" fill="currentColor"/></svg>`;
+  const IC_ANDROID = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="1.8" width="13" height="20.4" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 5.2h13M5.5 18.6h13" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 20.4h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M12 8.2v6.2m-2.6-2.4L12 14.6l2.6-2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  let pedidoInstalar = null;
+  window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); pedidoInstalar = e; });
+  window.addEventListener("appinstalled", ()=>{ pedidoInstalar=null; document.querySelectorAll(".instalar").forEach(x=>x.remove()); toast("App instalado! Procure o ícone “Apocalipse” na tela do celular."); });
+  function jaInstalado(){ return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; }
+  function blocoInstalar(compacto){
+    if(jaInstalado()) return "";
+    return `<section class="instalar ${compacto?"instalar-compacto":""}">
+      <div class="inst-txt"><img src="assets/icones/icone-192.png" alt="" class="inst-icone"><div><b>Instale o estudo no seu celular</b><span>Abre como um aplicativo, com ícone na tela inicial e funciona até sem internet.</span></div></div>
+      <div class="inst-botoes">
+        <button class="btn-loja" data-inst="ios">${IC_IPHONE}<span><small>Instalar no</small>iPhone</span></button>
+        <button class="btn-loja" data-inst="android">${IC_ANDROID}<span><small>Instalar no</small>Android</span></button>
+      </div>
+    </section>`;
+  }
+  document.addEventListener("click", async e=>{
+    const b = e.target.closest("[data-inst]"); if(!b) return;
+    const ua = navigator.userAgent;
+    const ehIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+    if(b.dataset.inst==="android"){
+      if(pedidoInstalar){ pedidoInstalar.prompt(); try{ await pedidoInstalar.userChoice; }catch(_){} pedidoInstalar=null; return; }
+      modal(`<h3>Instalar no Android</h3>
+        ${ehIOS?`<p class="dica">Você está num iPhone/iPad: use o botão “iPhone / iPad”.</p>`:""}
+        <ol class="passos-inst">
+          <li>Abra este site no <b>Google Chrome</b>.</li>
+          <li>Toque nos <b>três pontinhos ⋮</b>, no canto de cima.</li>
+          <li>Escolha <b>“Instalar app”</b> ou <b>“Adicionar à tela inicial”</b>.</li>
+          <li>Confirme em <b>“Instalar”</b>. Pronto: o ícone <b>Apocalipse</b> aparece na tela do celular.</li>
+        </ol>
+        <p class="dica">No Samsung Internet: menu ☰ → “Adicionar página a” → “Tela inicial”.</p>`);
+    } else {
+      modal(`<h3>Instalar no iPhone / iPad</h3>
+        ${!ehIOS?`<p class="dica">Faça isto no próprio iPhone ou iPad, abrindo este site lá.</p>`:""}
+        <ol class="passos-inst">
+          <li>Abra este site no <b>Safari</b>.</li>
+          <li>Toque no botão <b>Compartilhar</b> <span class="ic-compart" aria-label="ícone compartilhar"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 10H5.5v10.5h13V10H17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span> (na barra de baixo ou de cima).</li>
+          <li>Role a lista e toque em <b>“Adicionar à Tela de Início”</b>.</li>
+          <li>Toque em <b>“Adicionar”</b>. Pronto: o ícone <b>Apocalipse</b> aparece na tela do celular.</li>
+        </ol>`);
+    }
+  });
+  if("serviceWorker" in navigator && location.protocol!=="file:"){
+    window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+  }
 
   // ---------------- Termo LGPD ----------------
   function termoHTML(){
@@ -233,6 +281,7 @@
         <button class="btn btn-sec" id="pdf-todas">📄 Baixar todas as minhas lições (PDF)</button>
         ${CFG.WHATSAPP_INSTRUTOR?`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${CFG.WHATSAPP_INSTRUTOR}?text=${encodeURIComponent("Olá! Estou fazendo o estudo Apocalipse: Revelações de Esperança e gostaria de conversar com um instrutor.")}">💬 Falar com um instrutor</a>`:""}
       </div>
+      ${blocoInstalar(true)}
       ${CREDITO()}
     </div>`;
     $("#pdf-todas").onclick = ()=>{
