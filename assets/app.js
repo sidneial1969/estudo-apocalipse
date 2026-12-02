@@ -466,7 +466,7 @@
       </div></div>
       <div class="container"><div class="texto-serif" id="ap">${a.paragrafos.map(p=>`<p>${esc(p)}</p>`).join("")}<p class="assin">${esc(a.assinatura)}</p></div>
       <p style="text-align:center"><a class="btn btn-pri" href="#/licao/1">Começar a Lição 1 →</a></p>${CREDITO()}</div>`;
-    $("#ouvir-tudo").onclick = ()=> Leitor.alternar($$("#ap p").map(el=>({el, texto:el.textContent})), $("#ouvir-tudo"));
+    $("#ouvir-tudo").onclick = ()=> Leitor.alternar(Roteiro.apresentacao(C).map(t=>({id:t.id, el:$(t.alvo), texto:t.texto})), $("#ouvir-tudo"));
   }
 
   // ---------------- Recursos adicionais ----------------
@@ -740,35 +740,17 @@
     // referências bíblicas
 
     // áudio
-    const blocos = {
-      intro: ()=>[{el:$("#intro"), texto:`Lição ${n}. ${L.titulo}. ` + L.intro.join(" ")}],
-      comp: ()=>[{el:$("#comp"), texto:"Meu compromisso: " + L.compromisso.texto}]
-    };
-    function blocoPergunta(q){
-      const lista = [{el:$(`#p${q.n} .enun`), texto:`Pergunta ${q.n}. ${q.pergunta} ${Biblia.falada(q.ref)}. ${q.instrucao||""}`}];
-      const falas = q.partes.map(pt=>{
-        if(pt.tipo==="lacunas") return pt.texto.replace(/___/g," … ");
-        if(pt.tipo==="opcoes") return "Alternativas: " + pt.opcoes.join(" ");
-        if(pt.tipo==="vf") return (pt.instrucao||"") + " " + pt.itens.join(" ");
-        if(pt.tipo==="relacionar") return pt.esquerda.join(". ") + ". " + pt.direita.join(" ");
-        if(pt.tipo==="texto") return pt.texto;
-        return "";
-      }).filter(Boolean);
-      if(falas.length) lista.push({el:$(`#p${q.n} .resp`), texto:falas.join(" ")});
-      lista.push({el:$("#c"+q.n), texto:"Comentário. " + q.comentario.join(" "), revelar:true});
-      return lista;
-    }
+    // trechos do roteiro (assets/roteiro.js) ligados aos elementos da tela
+    const fila = lista => lista.map(t=>({id:t.id, el:$(t.alvo), texto:t.texto, revelar:t.revelar}));
+    const R = Roteiro.licao(C, n);
     $$("[data-ouvir]").forEach(b=>b.onclick=()=>{
       const k=b.dataset.ouvir;
-      Leitor.alternar(blocos[k] ? blocos[k]() : blocoPergunta(pergunta(k)), b);
+      const sel = k==="intro" ? R.filter(t=>t.papel==="intro") : k==="comp" ? R.filter(t=>t.papel==="compromisso") : R.filter(t=>String(t.q)===String(k));
+      Leitor.alternar(fila(sel), b);
       evento("audio", n);
     });
-    $("#ouvir-tudo").onclick = ()=>{
-      let fila = blocos.intro(); L.perguntas.forEach(q=>fila=fila.concat(blocoPergunta(q)));
-      if(L.compromisso) fila = fila.concat(blocos.comp());
-      Leitor.alternar(fila, $("#ouvir-tudo")); evento("audio", n);
-    };
-    $("#vel").onchange = e=>Leitor.velocidade = Number(e.target.value);
+    $("#ouvir-tudo").onclick = ()=>{ Leitor.alternar(fila(R), $("#ouvir-tudo")); evento("audio", n); };
+    $("#vel").onchange = e=>{ Leitor.velocidade = Number(e.target.value); Leitor.som.playbackRate = Leitor.velocidade; };
     $("#vel").value = String(Leitor.velocidade);
 
     // PDF / concluir
@@ -864,14 +846,17 @@
   });
 
   // ---------------- Leitura em áudio ----------------
+  // Áudios gravados (vozes clonadas): audio/lista.json diz quais trechos já têm MP3
+  const Gravados = {ids:new Set(), v:""};
+  fetch("audio/lista.json", {cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(j){ Gravados.ids = new Set(j.ids||[]); Gravados.v = j.versao||""; } }).catch(()=>{});
   const Leitor = {
-    velocidade: 1, fila:[], i:0, botao:null, ativo:false,
+    velocidade: 1, fila:[], i:0, botao:null, ativo:false, som:new Audio(),
     voz(){
       const vs = speechSynthesis.getVoices().filter(v=>/pt[-_]BR/i.test(v.lang));
       return vs.find(v=>/Google|Francisca|Luciana|Natural|Online/i.test(v.name)) || vs[0] || speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang));
     },
     alternar(fila, botao){
-      if(!("speechSynthesis" in window)) return toast("Seu navegador não tem leitura em voz alta.");
+      if(!("speechSynthesis" in window) && !fila.some(b=>Gravados.ids.has(b.id))) return toast("Seu navegador não tem leitura em voz alta.");
       const mesmo = this.ativo && this.botao===botao;
       this.parar();
       if(mesmo) return;
@@ -886,6 +871,15 @@
       if(!b) return this.parar();
       if(b.revelar && b.el) { b.el.classList.remove("oculto"); const vb = $(`[data-vercom="${b.el.id.slice(1)}"]`); if(vb) vb.classList.add("oculto"); }
       if(b.el){ b.el.classList.add("ouvindo"); b.el.scrollIntoView({behavior:"smooth", block:"center"}); }
+      if(b.id && Gravados.ids.has(b.id)){
+        const som = this.som, este = this.i;
+        som.onended = ()=>{ if(this.ativo && this.i===este) this.proximo(); };
+        som.onerror = ()=>{ if(this.ativo && this.i===este){ Gravados.ids.delete(b.id); this.i--; this.proximo(); } };
+        som.src = `audio/${b.id}.mp3?v=${Gravados.v}`; som.playbackRate = this.velocidade;
+        const p = som.play(); if(p && p.catch) p.catch(()=>{ if(this.ativo && this.i===este){ Gravados.ids.delete(b.id); this.i--; this.proximo(); } });
+        return;
+      }
+      if(!("speechSynthesis" in window)) return this.proximo();
       // divide em frases (o Chrome corta falas muito longas)
       const partes = b.texto.match(/[^.!?…]+[.!?…]*["”»]?\s*/g) || [b.texto];
       let j = 0;
@@ -901,6 +895,7 @@
     },
     parar(){
       this.ativo = false;
+      try{ this.som.pause(); this.som.onended = this.som.onerror = null; }catch(e){}
       try{ speechSynthesis.cancel(); }catch(e){}
       $$(".ouvindo").forEach(x=>x.classList.remove("ouvindo"));
       if(this.botao && this.botao.dataset.txt) this.botao.textContent = this.botao.dataset.txt;
