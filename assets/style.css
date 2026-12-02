@@ -435,3 +435,10 @@ h2{font-family:var(--titulo)}
 @keyframes pulsa{50%{box-shadow:0 0 0 6px rgba(47,138,75,.18)}}
 .ouvindo.pausado{outline-style:dashed}
 .acoes-com{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+
+/* ===== Botões de ouvir no topo ===== */
+.acoes-topo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.pergunta .acoes-topo{margin-bottom:8px}
+.vel-rotulo{display:inline-flex;align-items:center;gap:6px;font-size:.88rem;color:var(--suave);font-weight:600}
+.vel-rotulo select{padding:5px 8px;border-radius:9px;border:1.5px solid var(--linha);background:var(--sup,#fff);color:var(--texto);font:inherit;font-weight:600}
+.acoes-p:empty{display:none}

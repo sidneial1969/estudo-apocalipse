@@ -619,31 +619,32 @@
       <div class="ferramentas"><div class="in">
         <a class="btn btn-sec btn-peq" href="#/painel">← Lições</a>
         <span class="esp"><span class="salvo" id="status-salvo"></span></span>
-        <select id="vel" aria-label="Velocidade da leitura"><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option></select>
+        <select id="vel" class="sel-vel" aria-label="Velocidade da leitura"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option></select>
         <button class="btn btn-pri btn-peq" id="ouvir-tudo">▶ Ouvir lição</button>
         <button class="btn btn-sec btn-peq" id="btn-pdf">📄 PDF</button>
       </div></div>
       <main class="container">
+        <div class="acoes-topo"><button class="btn btn-sec btn-peq" data-ouvir="intro">🔊 Ouvir introdução</button>
+          <label class="vel-rotulo">Velocidade <select class="sel-vel" aria-label="Velocidade da leitura"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option></select></label></div>
         <section class="intro" id="intro">${L.intro.map(p=>`<p>${comPaginas(comCitacoes(esc(p)))}</p>`).join("")}</section>
-        <div class="acoes-p"><button class="btn btn-sec btn-peq" data-ouvir="intro">🔊 Ouvir introdução</button></div>
         ${L.perguntas.map(q=>{
           const ok = respondida(q, P.respostas);
           return `<article class="pergunta ${ok?"respondida":""}" id="p${q.n}">
+            <div class="acoes-topo"><button class="btn btn-sec btn-peq" data-ouvir="${q.n}">🔊 Ouvir pergunta</button></div>
             <div class="enun"><span class="n">${q.n}</span><span class="q">${enunciado(q)}</span></div>
             <div class="resp">${htmlResposta(q, P.respostas)}</div>
             <div class="coment ${sempre||ok?"":"oculto"}" id="c${q.n}"><div class="acoes-com"><button class="btn btn-sec btn-peq" data-ouvir="c${q.n}">🔊 Ouvir comentário</button></div>${q.comentario.map(p=>`<p>${comPaginas(comCitacoes(esc(p)))}</p>`).join("")}</div>
             <div class="acoes-p">
-              <button class="btn btn-sec btn-peq" data-ouvir="${q.n}">🔊 Ouvir pergunta</button>
               ${sempre?"":`<button class="btn btn-sec btn-peq ${ok?"oculto":""}" data-vercom="${q.n}">💬 Ver comentário</button>`}
             </div>
           </article>`;
         }).join("")}
         ${L.compromisso?`<section class="compromisso" id="comp">
+          <div class="acoes-topo"><button class="btn btn-sec btn-peq" data-ouvir="comp">🔊 Ouvir compromisso</button></div>
           <h3>Meu compromisso:</h3><p>${esc(L.compromisso.texto)}</p>
           <label class="opcao" style="padding-left:0"><input type="checkbox" id="comp-ok" ${P.compromisso&&P.compromisso.aceito?"checked":""}><span>Assumo este compromisso.</span></label>
           <div class="ass"><span>Assinatura:</span><input type="text" id="comp-ass" placeholder="Digite seu nome" value="${esc(P.compromisso&&P.compromisso.assinatura||"")}"></div>
           <div class="ass"><span>Data:</span><b id="comp-data">${esc(P.compromisso&&P.compromisso.data||"___/___/_____")}</b></div>
-          <div class="acoes-p"><button class="btn btn-sec btn-peq" data-ouvir="comp">🔊 Ouvir</button></div>
         </section>`:""}
         <div id="caixa-gabarito"></div>
         <div class="rodape-licao">
@@ -753,8 +754,15 @@
       evento("audio", n);
     });
     $("#ouvir-tudo").onclick = ()=>{ Leitor.alternar(fila(R), $("#ouvir-tudo")); evento("audio", n); };
-    $("#vel").onchange = e=>{ Leitor.velocidade = Number(e.target.value); Leitor.som.playbackRate = Leitor.velocidade; };
-    $("#vel").value = String(Leitor.velocidade);
+    // as caixas de velocidade (topo e introdução) andam juntas e a escolha fica guardada
+    $$(".sel-vel").forEach(sel=>{
+      sel.value = String(Leitor.velocidade);
+      sel.onchange = e=>{
+        Leitor.velocidade = Number(e.target.value); Leitor.som.playbackRate = Leitor.velocidade;
+        try{ localStorage.setItem("apoc_vel", e.target.value); }catch(_){}
+        $$(".sel-vel").forEach(o=>{ o.value = e.target.value; });
+      };
+    });
 
     // PDF / concluir
     $("#btn-pdf").onclick = $("#btn-pdf2").onclick = ()=>gerarPDF([n]);
@@ -853,7 +861,7 @@
   const Gravados = {ids:new Set(), v:""};
   fetch("audio/lista.json", {cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(j){ Gravados.ids = new Set(j.ids||[]); Gravados.v = j.versao||""; } }).catch(()=>{});
   const Leitor = {
-    velocidade: 1, fila:[], i:0, botao:null, ativo:false, som:new Audio(),
+    velocidade: (()=>{ try{ return Number(localStorage.getItem("apoc_vel"))||1; }catch(_){ return 1; } })(), fila:[], i:0, botao:null, ativo:false, som:new Audio(),
     voz(){
       const vs = speechSynthesis.getVoices().filter(v=>/pt[-_]BR/i.test(v.lang));
       return vs.find(v=>/Google|Francisca|Luciana|Natural|Online/i.test(v.name)) || vs[0] || speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang));
