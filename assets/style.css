@@ -443,3 +443,7 @@ h2{font-family:var(--titulo)}
 .vel-rotulo select{padding:5px 8px;border-radius:9px;border:1.5px solid var(--linha);background:var(--sup,#fff);color:var(--texto);font:inherit;font-weight:600}
 .acoes-p:empty{display:none}
 @media (max-width:480px){.ferramentas .vel-rotulo span{display:none}}
+
+.pergunta .vel-rotulo span,.coment .vel-rotulo span,.compromisso .vel-rotulo span{display:none}
+.pergunta .vel-rotulo,.coment .vel-rotulo,.compromisso .vel-rotulo{margin-left:auto}
+@media (max-width:480px){.ferramentas #vel{display:none}}

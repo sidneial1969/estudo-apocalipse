@@ -462,7 +462,7 @@
     app.innerHTML = `${cabecalho("✦", a.titulo)}
       <div class="ferramentas"><div class="in">
         <a class="btn btn-sec btn-peq" href="#/painel">← Lições</a><span class="esp"></span>
-        <label class="vel-rotulo"><span>Velocidade</span> <select class="sel-vel" aria-label="Velocidade da leitura"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option></select></label>
+        ${selVel()}
         <button class="btn btn-pri btn-peq" id="ouvir-tudo">▶ Ouvir</button>
       </div></div>
       <div class="container"><div class="texto-serif" id="ap">${a.paragrafos.map(p=>`<p>${esc(p)}</p>`).join("")}<p class="assin">${esc(a.assinatura)}</p></div>
@@ -621,28 +621,28 @@
       <div class="ferramentas"><div class="in">
         <a class="btn btn-sec btn-peq" href="#/painel">← Lições</a>
         <span class="esp"><span class="salvo" id="status-salvo"></span></span>
-        <select id="vel" class="sel-vel" aria-label="Velocidade da leitura"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option></select>
-        <button class="btn btn-pri btn-peq" id="ouvir-tudo">▶ Ouvir lição</button>
+        ${selVel(true)}
+        <button class="btn btn-pri btn-peq" id="ouvir-tudo">▶ Ouvir lição inteira</button>
         <button class="btn btn-sec btn-peq" id="btn-pdf">📄 PDF</button>
       </div></div>
       <main class="container">
         <div class="acoes-topo"><button class="btn btn-sec btn-peq" data-ouvir="intro">🔊 Ouvir introdução</button>
-          <label class="vel-rotulo"><span>Velocidade</span> <select class="sel-vel" aria-label="Velocidade da leitura"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option></select></label></div>
+          ${selVel()}</div>
         <section class="intro" id="intro">${L.intro.map(p=>`<p>${comPaginas(comCitacoes(esc(p)))}</p>`).join("")}</section>
         ${L.perguntas.map(q=>{
           const ok = respondida(q, P.respostas);
           return `<article class="pergunta ${ok?"respondida":""}" id="p${q.n}">
-            <div class="acoes-topo"><button class="btn btn-sec btn-peq" data-ouvir="${q.n}">🔊 Ouvir pergunta</button></div>
+            <div class="acoes-topo"><button class="btn btn-sec btn-peq" data-ouvir="${q.n}">🔊 Ouvir pergunta</button>${selVel()}</div>
             <div class="enun"><span class="n">${q.n}</span><span class="q">${enunciado(q)}</span></div>
             <div class="resp">${htmlResposta(q, P.respostas)}</div>
-            <div class="coment ${sempre||ok?"":"oculto"}" id="c${q.n}"><div class="acoes-com"><button class="btn btn-sec btn-peq" data-ouvir="c${q.n}">🔊 Ouvir comentário</button></div>${q.comentario.map(p=>`<p>${comPaginas(comCitacoes(esc(p)))}</p>`).join("")}</div>
+            <div class="coment ${sempre||ok?"":"oculto"}" id="c${q.n}"><div class="acoes-com"><button class="btn btn-sec btn-peq" data-ouvir="c${q.n}">🔊 Ouvir comentário</button>${selVel()}</div>${q.comentario.map(p=>`<p>${comPaginas(comCitacoes(esc(p)))}</p>`).join("")}</div>
             <div class="acoes-p">
               ${sempre?"":`<button class="btn btn-sec btn-peq ${ok?"oculto":""}" data-vercom="${q.n}">💬 Ver comentário</button>`}
             </div>
           </article>`;
         }).join("")}
         ${L.compromisso?`<section class="compromisso" id="comp">
-          <div class="acoes-topo"><button class="btn btn-sec btn-peq" data-ouvir="comp">🔊 Ouvir compromisso</button></div>
+          <div class="acoes-topo"><button class="btn btn-sec btn-peq" data-ouvir="comp">🔊 Ouvir compromisso</button>${selVel()}</div>
           <h3>Meu compromisso:</h3><p>${esc(L.compromisso.texto)}</p>
           <label class="opcao" style="padding-left:0"><input type="checkbox" id="comp-ok" ${P.compromisso&&P.compromisso.aceito?"checked":""}><span>Assumo este compromisso.</span></label>
           <div class="ass"><span>Assinatura:</span><input type="text" id="comp-ass" placeholder="Digite seu nome" value="${esc(P.compromisso&&P.compromisso.assinatura||"")}"></div>
@@ -926,6 +926,11 @@
     }
   };
   window.Leitor = Leitor;
+  // caixa de velocidade (todas da tela andam juntas)
+  function selVel(semRotulo){
+    const sel = `<select class="sel-vel" aria-label="Velocidade da leitura" title="Velocidade da leitura"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option></select>`;
+    return semRotulo ? sel.replace('class="sel-vel"','id="vel" class="sel-vel"') : `<label class="vel-rotulo"><span>Velocidade</span> ${sel}</label>`;
+  }
   // caixas de velocidade da tela andam juntas e a escolha fica guardada no aparelho
   function ligarVelocidade(){
     $$(".sel-vel").forEach(sel=>{
