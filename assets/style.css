@@ -428,3 +428,10 @@ h2{font-family:var(--titulo)}
 .btn-perigo{background:#b3261e;color:#fff;border:0}
 .btn-perigo:disabled{opacity:.45;cursor:not-allowed}
 .conf-lgpd{display:flex;gap:8px;align-items:center;font-size:.9rem;margin-bottom:10px}
+
+/* ===== Pausa do áudio ===== */
+.btn-pausa{background:var(--ouro);color:#0e1734;border:0;font-weight:700;margin-left:6px}
+.btn-pausa.pausado{background:#2f8a4b;color:#fff;animation:pulsa 1.6s ease-in-out infinite}
+@keyframes pulsa{50%{box-shadow:0 0 0 6px rgba(47,138,75,.18)}}
+.ouvindo.pausado{outline-style:dashed}
+.acoes-com{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}

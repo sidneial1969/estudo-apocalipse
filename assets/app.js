@@ -631,9 +631,9 @@
           return `<article class="pergunta ${ok?"respondida":""}" id="p${q.n}">
             <div class="enun"><span class="n">${q.n}</span><span class="q">${enunciado(q)}</span></div>
             <div class="resp">${htmlResposta(q, P.respostas)}</div>
-            <div class="coment ${sempre||ok?"":"oculto"}" id="c${q.n}">${q.comentario.map(p=>`<p>${comPaginas(comCitacoes(esc(p)))}</p>`).join("")}</div>
+            <div class="coment ${sempre||ok?"":"oculto"}" id="c${q.n}"><div class="acoes-com"><button class="btn btn-sec btn-peq" data-ouvir="c${q.n}">🔊 Ouvir comentário</button></div>${q.comentario.map(p=>`<p>${comPaginas(comCitacoes(esc(p)))}</p>`).join("")}</div>
             <div class="acoes-p">
-              <button class="btn btn-sec btn-peq" data-ouvir="${q.n}">🔊 Ouvir</button>
+              <button class="btn btn-sec btn-peq" data-ouvir="${q.n}">🔊 Ouvir pergunta</button>
               ${sempre?"":`<button class="btn btn-sec btn-peq ${ok?"oculto":""}" data-vercom="${q.n}">💬 Ver comentário</button>`}
             </div>
           </article>`;
@@ -745,7 +745,10 @@
     const R = Roteiro.licao(C, n);
     $$("[data-ouvir]").forEach(b=>b.onclick=()=>{
       const k=b.dataset.ouvir;
-      const sel = k==="intro" ? R.filter(t=>t.papel==="intro") : k==="comp" ? R.filter(t=>t.papel==="compromisso") : R.filter(t=>String(t.q)===String(k));
+      const sel = k==="intro" ? R.filter(t=>t.papel==="intro")
+                : k==="comp" ? R.filter(t=>t.papel==="compromisso")
+                : k[0]==="c" ? R.filter(t=>t.papel==="comentario" && String(t.q)===k.slice(1))
+                : R.filter(t=>String(t.q)===String(k) && t.papel!=="comentario");
       Leitor.alternar(fila(sel), b);
       evento("audio", n);
     });
@@ -860,9 +863,26 @@
       const mesmo = this.ativo && this.botao===botao;
       this.parar();
       if(mesmo) return;
-      this.fila = fila; this.i = 0; this.botao = botao; this.ativo = true;
+      this.fila = fila; this.i = 0; this.botao = botao; this.ativo = true; this.pausado = false;
       botao.dataset.txt = botao.textContent; botao.textContent = "⏹ Parar";
+      // botão de pausa logo depois do botão de ouvir
+      const bp = document.createElement("button");
+      bp.className = "btn btn-pausa btn-peq"; bp.type = "button"; bp.textContent = "⏸ Pausar";
+      bp.onclick = ()=>this.pausar(); botao.after(bp); this.bPausa = bp;
       this.proximo();
+    },
+    pausar(){
+      if(!this.ativo) return;
+      this.pausado = !this.pausado;
+      if(this.pausado){
+        try{ if(!this.som.paused) this.som.pause(); }catch(e){}
+        try{ speechSynthesis.pause(); }catch(e){}
+      } else {
+        if(this.som.src && this.som.currentTime>0 && !this.som.ended){ const p=this.som.play(); if(p&&p.catch) p.catch(()=>{}); }
+        try{ speechSynthesis.resume(); }catch(e){}
+      }
+      if(this.bPausa){ this.bPausa.textContent = this.pausado ? "▶ Continuar" : "⏸ Pausar"; this.bPausa.classList.toggle("pausado", this.pausado); }
+      $$(".ouvindo").forEach(x=>x.classList.toggle("pausado", this.pausado));
     },
     proximo(){
       if(!this.ativo) return;
@@ -894,14 +914,16 @@
       fala();
     },
     parar(){
-      this.ativo = false;
+      this.ativo = false; this.pausado = false;
+      if(this.bPausa){ this.bPausa.remove(); this.bPausa = null; }
       try{ this.som.pause(); this.som.onended = this.som.onerror = null; }catch(e){}
       try{ speechSynthesis.cancel(); }catch(e){}
-      $$(".ouvindo").forEach(x=>x.classList.remove("ouvindo"));
+      $$(".ouvindo").forEach(x=>x.classList.remove("ouvindo","pausado"));
       if(this.botao && this.botao.dataset.txt) this.botao.textContent = this.botao.dataset.txt;
       this.botao = null;
     }
   };
+  window.Leitor = Leitor;
   if("speechSynthesis" in window) speechSynthesis.onvoiceschanged = ()=>{};
 
   // ---------------- PDF (pdfmake: texto real, sem "foto" da tela) ----------------
