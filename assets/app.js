@@ -462,10 +462,12 @@
     app.innerHTML = `${cabecalho("✦", a.titulo)}
       <div class="ferramentas"><div class="in">
         <a class="btn btn-sec btn-peq" href="#/painel">← Lições</a><span class="esp"></span>
+        <label class="vel-rotulo"><span>Velocidade</span> <select class="sel-vel" aria-label="Velocidade da leitura"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option></select></label>
         <button class="btn btn-pri btn-peq" id="ouvir-tudo">▶ Ouvir</button>
       </div></div>
       <div class="container"><div class="texto-serif" id="ap">${a.paragrafos.map(p=>`<p>${esc(p)}</p>`).join("")}<p class="assin">${esc(a.assinatura)}</p></div>
       <p style="text-align:center"><a class="btn btn-pri" href="#/licao/1">Começar a Lição 1 →</a></p>${CREDITO()}</div>`;
+    ligarVelocidade();
     $("#ouvir-tudo").onclick = ()=> Leitor.alternar(Roteiro.apresentacao(C).map(t=>({id:t.id, el:$(t.alvo), texto:t.texto})), $("#ouvir-tudo"));
   }
 
@@ -625,7 +627,7 @@
       </div></div>
       <main class="container">
         <div class="acoes-topo"><button class="btn btn-sec btn-peq" data-ouvir="intro">🔊 Ouvir introdução</button>
-          <label class="vel-rotulo">Velocidade <select class="sel-vel" aria-label="Velocidade da leitura"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option></select></label></div>
+          <label class="vel-rotulo"><span>Velocidade</span> <select class="sel-vel" aria-label="Velocidade da leitura"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option></select></label></div>
         <section class="intro" id="intro">${L.intro.map(p=>`<p>${comPaginas(comCitacoes(esc(p)))}</p>`).join("")}</section>
         ${L.perguntas.map(q=>{
           const ok = respondida(q, P.respostas);
@@ -754,15 +756,7 @@
       evento("audio", n);
     });
     $("#ouvir-tudo").onclick = ()=>{ Leitor.alternar(fila(R), $("#ouvir-tudo")); evento("audio", n); };
-    // as caixas de velocidade (topo e introdução) andam juntas e a escolha fica guardada
-    $$(".sel-vel").forEach(sel=>{
-      sel.value = String(Leitor.velocidade);
-      sel.onchange = e=>{
-        Leitor.velocidade = Number(e.target.value); Leitor.som.playbackRate = Leitor.velocidade;
-        try{ localStorage.setItem("apoc_vel", e.target.value); }catch(_){}
-        $$(".sel-vel").forEach(o=>{ o.value = e.target.value; });
-      };
-    });
+    ligarVelocidade();
 
     // PDF / concluir
     $("#btn-pdf").onclick = $("#btn-pdf2").onclick = ()=>gerarPDF([n]);
@@ -932,6 +926,17 @@
     }
   };
   window.Leitor = Leitor;
+  // caixas de velocidade da tela andam juntas e a escolha fica guardada no aparelho
+  function ligarVelocidade(){
+    $$(".sel-vel").forEach(sel=>{
+      sel.value = String(Leitor.velocidade);
+      sel.onchange = e=>{
+        Leitor.velocidade = Number(e.target.value); Leitor.som.playbackRate = Leitor.velocidade;
+        try{ localStorage.setItem("apoc_vel", e.target.value); }catch(_){}
+        $$(".sel-vel").forEach(o=>{ o.value = e.target.value; });
+      };
+    });
+  }
   if("speechSynthesis" in window) speechSynthesis.onvoiceschanged = ()=>{};
 
   // ---------------- PDF (pdfmake: texto real, sem "foto" da tela) ----------------

@@ -1,6 +1,6 @@
 // Service worker: deixa o estudo instalável e disponível sem internet.
 // Estratégia: rede primeiro (sempre a versão mais nova); sem conexão, usa a cópia guardada.
-const CACHE = "apoc-202612021012";
+const CACHE = "apoc-202612021036";
 const BASE = ["./", "index.html", "manifest.webmanifest",
   "assets/icones/icone-192.png", "assets/icones/icone-512.png", "assets/icones/apple-touch-icon.png",
   "assets/img/volta-jesus-1600.jpg", "assets/img/volta-jesus-mobile.jpg", "assets/img/ceu-cabecalho.jpg"];

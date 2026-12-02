@@ -442,3 +442,4 @@ h2{font-family:var(--titulo)}
 .vel-rotulo{display:inline-flex;align-items:center;gap:6px;font-size:.88rem;color:var(--suave);font-weight:600}
 .vel-rotulo select{padding:5px 8px;border-radius:9px;border:1.5px solid var(--linha);background:var(--sup,#fff);color:var(--texto);font:inherit;font-weight:600}
 .acoes-p:empty{display:none}
+@media (max-width:480px){.ferramentas .vel-rotulo span{display:none}}
