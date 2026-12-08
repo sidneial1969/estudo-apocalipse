@@ -970,6 +970,16 @@
     }
   };
   window.Leitor = Leitor;
+  // iPhone: "acorda" a voz do aparelho no primeiro toque na tela, antes de qualquer MP3 tocar
+  // (depois que um MP3 toca, o iPhone pode não deixar a voz do aparelho começar)
+  (function(){
+    if(!("speechSynthesis" in window)) return;
+    const acordar = ()=>{
+      document.removeEventListener("touchend", acordar, true); document.removeEventListener("click", acordar, true);
+      try{ const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "pt-BR"; speechSynthesis.speak(u); }catch(e){}
+    };
+    document.addEventListener("touchend", acordar, true); document.addEventListener("click", acordar, true);
+  })();
   // caixa de velocidade (todas da tela andam juntas)
   function selVel(semRotulo){
     const sel = `<select class="sel-vel" aria-label="Velocidade da leitura" title="Velocidade da leitura"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option></select>`;
