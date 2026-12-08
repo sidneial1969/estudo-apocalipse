@@ -927,6 +927,16 @@
         return;
       }
       if(!("speechSynthesis" in window)) return this.proximo();
+      // libera o tocador de MP3 antes de usar a voz do aparelho (no iPhone os dois disputam o som)
+      try{ if(this.som.getAttribute("src")){ this.som.pause(); this.som.removeAttribute("src"); this.som.load(); } }catch(e){}
+      // destrava o leitor do aparelho (no iPhone ele pode ficar "pausado" ou preso de uma leitura anterior)
+      try{ if(speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
+      // se em 3 segundos não começar a falar, avisa (iPhone no silencioso deixa essa voz muda)
+      let comecou = false; const este = this.i;
+      clearTimeout(this._vigia);
+      this._vigia = setTimeout(()=>{ if(this.ativo && this.i===este && !comecou && !this.pausado){
+        toast("Não está ouvindo? No iPhone, desligue o modo silencioso (chave na lateral) e aumente o volume. A leitura dos versículos usa a voz do aparelho.", 7000);
+      }}, 3000);
       // divide em frases (o Chrome corta falas muito longas)
       const partes = b.texto.match(/[^.!?…]+[.!?…]*["”»]?\s*/g) || [b.texto];
       let j = 0;
@@ -935,13 +945,16 @@
         if(j>=partes.length) return this.proximo();
         const u = new SpeechSynthesisUtterance(partes[j++].replace(/[“”"]/g,""));
         u.lang = "pt-BR"; u.rate = this.velocidade; const v = this.voz(); if(v) u.voice = v;
+        u.onstart = ()=>{ comecou = true; };
         u.onend = fala; u.onerror = fala;
         speechSynthesis.speak(u);
+        try{ if(speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
       };
       fala();
     },
     parar(){
-      this.ativo = false; this.pausado = false;
+      this.ativo = false; this.pausado = false; clearTimeout(this._vigia);
+      try{ if("speechSynthesis" in window && speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
       if(this.bPausa){ this.bPausa.remove(); this.bPausa = null; }
       try{ this.som.pause(); this.som.onended = this.som.onerror = null; }catch(e){}
       try{ speechSynthesis.cancel(); }catch(e){}
