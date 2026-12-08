@@ -880,7 +880,8 @@
   const Gravados = {ids:new Set(), v:""};
   fetch("audio/lista.json", {cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(j){ Gravados.ids = new Set(j.ids||[]); Gravados.v = j.versao||""; } }).catch(()=>{});
   const Leitor = {
-    velocidade: (()=>{ try{ return Number(localStorage.getItem("apoc_vel"))||1; }catch(_){ return 1; } })(), fila:[], i:0, botao:null, ativo:false, som:new Audio(),
+    velocidade: (()=>{ try{ return Number(localStorage.getItem("apoc_vel"))||1; }catch(_){ return 1; } })(), fila:[], i:0, botao:null, ativo:false, _som:null,
+    get som(){ if(!this._som) this._som = new Audio(); return this._som; },
     voz(){
       const vs = speechSynthesis.getVoices().filter(v=>/pt[-_]BR/i.test(v.lang));
       return vs.find(v=>/Google|Francisca|Luciana|Natural|Online/i.test(v.name)) || vs[0] || speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang));
@@ -902,10 +903,10 @@
       if(!this.ativo) return;
       this.pausado = !this.pausado;
       if(this.pausado){
-        try{ if(!this.som.paused) this.som.pause(); }catch(e){}
+        try{ if(this._som && !this._som.paused) this._som.pause(); }catch(e){}
         try{ speechSynthesis.pause(); }catch(e){}
       } else {
-        if(this.som.src && this.som.currentTime>0 && !this.som.ended){ const p=this.som.play(); if(p&&p.catch) p.catch(()=>{}); }
+        if(this._som && this._som.currentTime>0 && !this._som.ended){ const p=this._som.play(); if(p&&p.catch) p.catch(()=>{}); }
         try{ speechSynthesis.resume(); }catch(e){}
       }
       if(this.bPausa){ this.bPausa.textContent = this.pausado ? "▶ Continuar" : "⏸ Pausar"; this.bPausa.classList.toggle("pausado", this.pausado); }
@@ -928,7 +929,7 @@
       }
       if(!("speechSynthesis" in window)) return this.proximo();
       // libera o tocador de MP3 antes de usar a voz do aparelho (no iPhone os dois disputam o som)
-      try{ if(this.som.getAttribute("src")){ this.som.pause(); this.som.removeAttribute("src"); this.som.load(); } }catch(e){}
+      this.soltarSom();
       // destrava o leitor do aparelho (no iPhone ele pode ficar "pausado" ou preso de uma leitura anterior)
       try{ if(speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
       // se em 3 segundos não começar a falar, avisa (iPhone no silencioso deixa essa voz muda)
@@ -952,12 +953,17 @@
       };
       fala();
     },
+    soltarSom(){
+      const a = this._som; if(!a) return;
+      this._som = null;
+      try{ a.onended = a.onerror = null; a.pause(); a.removeAttribute("src"); a.load(); }catch(e){}
+    },
     parar(){
       this.ativo = false; this.pausado = false; clearTimeout(this._vigia);
       try{ if("speechSynthesis" in window && speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
       if(this.bPausa){ this.bPausa.remove(); this.bPausa = null; }
-      try{ this.som.pause(); this.som.onended = this.som.onerror = null; }catch(e){}
-      try{ speechSynthesis.cancel(); }catch(e){}
+      this.soltarSom();
+      try{ if(speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); }catch(e){}
       $$(".ouvindo").forEach(x=>x.classList.remove("ouvindo","pausado"));
       if(this.botao && this.botao.dataset.txt) this.botao.textContent = this.botao.dataset.txt;
       this.botao = null;
@@ -974,7 +980,7 @@
     $$(".sel-vel").forEach(sel=>{
       sel.value = String(Leitor.velocidade);
       sel.onchange = e=>{
-        Leitor.velocidade = Number(e.target.value); Leitor.som.playbackRate = Leitor.velocidade;
+        Leitor.velocidade = Number(e.target.value); if(Leitor._som) Leitor._som.playbackRate = Leitor.velocidade;
         try{ localStorage.setItem("apoc_vel", e.target.value); }catch(_){}
         $$(".sel-vel").forEach(o=>{ o.value = e.target.value; });
       };
