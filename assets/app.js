@@ -110,14 +110,36 @@
         <h2>Como funciona</h2>
         <div class="cf-grade">
           <div class="cf-item"><span class="cf-ic">📖</span><b>Leia</b><p>Cada lição com as passagens bíblicas a um toque.</p></div>
-          <div class="cf-item"><span class="cf-ic">🎧</span><b>Ouça</b><p>O conteúdo e os comentários em áudio.</p></div>
+          <div class="cf-item"><span class="cf-ic">🎧</span><b>Ouça</b><p>A lição inteira ou cada parte em áudio, com pausa e velocidade.</p></div>
           <div class="cf-item"><span class="cf-ic">✍️</span><b>Responda</b><p>Suas respostas ficam salvas automaticamente.</p></div>
           <div class="cf-item"><span class="cf-ic">📄</span><b>Baixe</b><p>A lição preenchida em PDF quando quiser.</p></div>
+          <div class="cf-item"><span class="cf-ic cf-aa">A<small>A</small></span><b>Letra maior</b><p>Aumente ou diminua o tamanho da letra no botão do topo.</p></div>
+          <div class="cf-item"><span class="cf-ic">🌙</span><b>Tema escuro</b><p>Mais conforto para ler à noite.</p></div>
         </div>
+        ${dicasHTML()}
       </section>
       <div class="container">${CREDITO()}</div>`;
   }
 
+
+  // ---------------- Dicas de uso (tutorial) ----------------
+  function dicasHTML(){
+    return `<details class="dicas" open>
+      <summary>Como usar o estudo — passo a passo</summary>
+      <ol class="dicas-lista">
+        <li><b>🎧 Ouvir:</b> no topo de cada lição, <b>“▶ Ouvir lição inteira”</b> lê tudo em sequência. Em cada parte há um botão próprio: <b>🔊 Ouvir introdução</b>, <b>🔊 Ouvir pergunta</b> (pergunta e alternativas) e <b>🔊 Ouvir comentário</b>.</li>
+        <li><b>⏸ Pausar:</b> enquanto o áudio toca, aparece o botão dourado <b>⏸ Pausar</b>. Toque para parar e ler a Bíblia ou responder com calma; depois toque em <b>▶ Continuar</b> e o áudio segue de onde parou. <b>⏹ Parar</b> encerra a leitura.</li>
+        <li><b>⏩ Velocidade:</b> ao lado de cada botão de ouvir há a caixa de velocidade (0,75× a 1,5×). Escolha mais devagar ou mais rápido; a escolha fica guardada.</li>
+        <li><b>🔠 Tamanho da letra:</b> toque no botão <span class="dica-aa">A<small>A</small></span> no topo da tela e use <b>A−</b> e <b>A+</b>. Vale para todas as telas e fica guardado no seu aparelho. “Voltar ao normal” desfaz.</li>
+        <li><b>🌙 Tema escuro:</b> toque na lua no topo para ler com fundo escuro; toque no sol para voltar ao claro.</li>
+        <li><b>📖 Bíblia:</b> toque em uma referência (ex.: <i>Apocalipse 1:3</i>) para ler o texto numa janela, sem sair do estudo. Lá também dá para comparar com outras versões.</li>
+        <li><b>✍️ Responder:</b> as respostas são salvas sozinhas. Depois de responder, aparece o comentário da pergunta.</li>
+        <li><b>📄 PDF:</b> o botão <b>PDF</b> baixa a lição com as suas respostas.</li>
+        <li><b>📲 Instalar:</b> use os botões <b>Instalar no iPhone</b> ou <b>Instalar no Android</b> para ter o estudo como aplicativo, com ícone na tela inicial.</li>
+        <li><b>🔑 Voltar a entrar:</b> em outro aparelho, use “Já tenho cadastro” com e-mail e telefone. Se não lembrar o telefone, toque em “Não consigo entrar” e receba um código no e-mail.</li>
+      </ol>
+    </details>`;
+  }
 
   // ---------------- Instalar no celular (PWA) ----------------
   const IC_IPHONE = `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="1.8" width="12" height="20.4" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="10" y="3.6" width="4" height="1.3" rx=".65" fill="currentColor"/><circle cx="12" cy="19.2" r="1" fill="currentColor"/></svg>`;
@@ -448,8 +470,10 @@
         ${CFG.WHATSAPP_INSTRUTOR?`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${CFG.WHATSAPP_INSTRUTOR}?text=${encodeURIComponent("Olá! Estou fazendo o estudo Apocalipse: Revelações de Esperança e gostaria de conversar com um instrutor.")}">💬 Falar com um instrutor</a>`:""}
       </div>
       ${blocoInstalar(true)}
+      <p style="text-align:center;margin-top:18px"><button class="btn btn-sec" id="ver-dicas">❓ Como usar o estudo (áudio, letra maior, tema…)</button></p>
       ${CREDITO()}
     </div>`;
+    $("#ver-dicas").onclick = ()=>{ const m = modal(dicasHTML()); const d = m.querySelector("details"); if(d) d.open = true; };
     $("#pdf-todas").onclick = ()=>{
       const ns = Object.keys(C.licoes).map(Number).filter(n=>E.progresso[n]);
       if(!ns.length) return toast("Você ainda não respondeu nenhuma lição.");
@@ -1060,6 +1084,22 @@
     try{ localStorage.setItem("apoc_tema", t); }catch(e){}
     aplicarTema(t);
   };
+  // tamanho da letra (vale para todas as telas e fica salvo neste aparelho)
+  const NIVEIS_FONTE = [85, 100, 115, 130, 145, 160, 180];
+  let fonteAtual = (()=>{ try{ return Number(localStorage.getItem("apoc_fonte"))||100; }catch(_){ return 100; } })();
+  function aplicarFonte(v){
+    fonteAtual = v; document.documentElement.style.fontSize = v===100 ? "" : v+"%";
+    try{ v===100 ? localStorage.removeItem("apoc_fonte") : localStorage.setItem("apoc_fonte", String(v)); }catch(_){}
+    $("#fonte-valor").textContent = v+"%";
+    $("#fonte-menos").disabled = v<=NIVEIS_FONTE[0]; $("#fonte-mais").disabled = v>=NIVEIS_FONTE[NIVEIS_FONTE.length-1];
+  }
+  const passoFonte = d=>{ const i = NIVEIS_FONTE.indexOf(fonteAtual); const j = i<0 ? NIVEIS_FONTE.indexOf(100) : Math.min(NIVEIS_FONTE.length-1, Math.max(0, i+d)); aplicarFonte(NIVEIS_FONTE[j]); };
+  aplicarFonte(fonteAtual);
+  $("#btn-fonte").onclick = e=>{ e.stopPropagation(); const pf=$("#painel-fonte"); pf.classList.toggle("oculto"); $("#btn-fonte").setAttribute("aria-expanded", String(!pf.classList.contains("oculto"))); };
+  $("#fonte-menos").onclick = ()=>passoFonte(-1);
+  $("#fonte-mais").onclick = ()=>passoFonte(1);
+  $("#fonte-padrao").onclick = ()=>aplicarFonte(100);
+  document.addEventListener("click", e=>{ const pf=$("#painel-fonte"); if(!pf.classList.contains("oculto") && !e.target.closest("#painel-fonte,#btn-fonte")) { pf.classList.add("oculto"); $("#btn-fonte").setAttribute("aria-expanded","false"); } });
   if(API.modoDemo) $("#aviso-demo").classList.remove("oculto");
   if(E.aluno && E.pendentes.length) enviarPendentes();
   if(E.aluno) carregarGabarito();

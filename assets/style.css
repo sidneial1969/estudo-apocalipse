@@ -339,7 +339,7 @@ textarea{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:1
 .btn-vidro:hover{background:rgba(255,255,255,.2)}
 .como-funciona{background:#0b1430;color:#fff;padding:34px 18px 42px}
 .como-funciona h2{font-family:var(--titulo);text-align:center;color:var(--ouro-cl);letter-spacing:.1em;margin:0 0 20px;font-size:1.4rem}
-.cf-grade{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:960px;margin:0 auto}
+.cf-grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:960px;margin:0 auto}
 @media(max-width:760px){.cf-grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cf-item{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(243,212,136,.25);border-radius:14px;padding:16px;text-align:center}
 .cf-ic{display:block;font-size:1.6rem;margin-bottom:6px}
@@ -447,3 +447,36 @@ h2{font-family:var(--titulo)}
 .pergunta .vel-rotulo span,.coment .vel-rotulo span,.compromisso .vel-rotulo span{display:none}
 .pergunta .vel-rotulo,.coment .vel-rotulo,.compromisso .vel-rotulo{margin-left:auto}
 @media (max-width:480px){.ferramentas #vel{display:none}}
+
+/* ===== Tamanho da letra ===== */
+.btn-fonte{font-weight:700;font-family:var(--sans)}
+.btn-fonte small{font-size:.7em;margin-left:1px}
+.painel-fonte{position:fixed;top:64px;right:12px;z-index:60;background:var(--sup,#fff);color:var(--texto);border:1px solid var(--linha);border-radius:14px;box-shadow:0 14px 34px rgba(8,14,36,.28);padding:12px 14px;width:220px;font-size:16px}
+.painel-fonte .pf-tit{display:block;font-weight:700;font-size:15px;margin-bottom:10px;color:var(--roxo)}
+.pf-linha{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pf-linha button{width:58px;height:46px;border-radius:12px;border:1.5px solid var(--linha);background:var(--lavanda-cl,#f4efe3);font:700 20px var(--sans);color:var(--roxo);cursor:pointer}
+.pf-linha button:disabled{opacity:.35;cursor:default}
+#fonte-valor{font:700 18px var(--sans)}
+.pf-padrao{margin-top:10px;width:100%;border:0;background:none;color:var(--suave);text-decoration:underline;font:14px var(--sans);cursor:pointer}
+[data-tema="escuro"] .painel-fonte{background:#141b36;border-color:#2b3561}
+[data-tema="escuro"] .pf-linha button{background:#1d2650;color:var(--ouro-cl);border-color:#2b3561}
+[data-tema="escuro"] .painel-fonte .pf-tit{color:var(--ouro-cl)}
+
+.cf-aa,.dica-aa{font-family:var(--sans);font-weight:800}
+.cf-aa small,.dica-aa small{font-size:.65em}
+.dica-aa{display:inline-block;border:1.5px solid var(--linha);border-radius:8px;padding:0 6px;background:var(--sup,#fff)}
+.dicas{max-width:980px;margin:22px auto 0;background:var(--sup,#fff);border:1px solid var(--linha);border-radius:16px;padding:14px 18px;text-align:left}
+.dicas summary{cursor:pointer;font-weight:700;color:var(--roxo);font-size:1.05rem}
+.dicas-lista{padding-left:20px;margin:12px 0 4px;line-height:1.6}
+.dicas-lista li{margin:8px 0}
+.modal .dicas{border:0;padding:0;margin:0}
+[data-tema="escuro"] .dicas{background:#141b36;border-color:#2b3561}
+[data-tema="escuro"] .dicas summary{color:var(--ouro-cl)}
+/* barra do topo com tamanho fixo (não cresce com a letra, para os botões sempre caberem) */
+.topo .marca{font-size:13px}
+.topo .marca .losango span{font-size:11px}
+.topo .usuario{font-size:13.5px}
+.topo .btn-tema{font-size:16px!important}
+.topo #btn-sair{font-size:14px}
+body{overflow-x:clip}
+.cf-item p,.cf-item b,.dicas-lista li{overflow-wrap:anywhere;hyphens:auto}
