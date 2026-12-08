@@ -1,4 +1,5 @@
 (function(){
+  const VERSAO_APP = ((document.currentScript && document.currentScript.src.match(/[?&]v=(\d+)/)) || [])[1] || "";
   const C = window.CURSO, CFG = window.CONFIG;
   const $ = (s, el=document) => el.querySelector(s);
   const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
@@ -1100,6 +1101,37 @@
   $("#fonte-mais").onclick = ()=>passoFonte(1);
   $("#fonte-padrao").onclick = ()=>aplicarFonte(100);
   document.addEventListener("click", e=>{ const pf=$("#painel-fonte"); if(!pf.classList.contains("oculto") && !e.target.closest("#painel-fonte,#btn-fonte")) { pf.classList.add("oculto"); $("#btn-fonte").setAttribute("aria-expanded","false"); } });
+  // aviso de nova versão: confere ao abrir, ao voltar para o app e a cada 10 minutos
+  async function verificarAtualizacao(){
+    if(!VERSAO_APP || location.protocol==="file:") return;
+    try{
+      const r = await fetch("versao.json?t=" + Date.now(), {cache:"no-store"});
+      if(!r.ok) return;
+      const j = await r.json();
+      if(j.v && j.v !== VERSAO_APP && !$("#aviso-versao")){
+        const d = document.createElement("div"); d.id = "aviso-versao"; d.className = "aviso-versao"; d.setAttribute("role","status");
+        d.innerHTML = `<span>✨ Nova versão disponível</span><button id="btn-atualizar">Atualizar</button><button class="fecha-versao" aria-label="Agora não">✕</button>`;
+        document.body.appendChild(d);
+        $("#btn-atualizar").onclick = atualizarApp;
+        d.querySelector(".fecha-versao").onclick = ()=>d.remove();
+      }
+    }catch(_){}
+  }
+  async function atualizarApp(){
+    const b = $("#btn-atualizar"); if(b){ b.disabled = true; b.textContent = "Atualizando…"; }
+    try{ enviarPendentes(); }catch(_){}
+    try{
+      if("serviceWorker" in navigator){
+        const reg = await navigator.serviceWorker.getRegistration();
+        if(reg){ await reg.update(); if(reg.waiting) reg.waiting.postMessage("atualizar"); }
+      }
+      if(window.caches){ for(const k of await caches.keys()) await caches.delete(k); }
+    }catch(_){}
+    setTimeout(()=>location.reload(), 300);
+  }
+  setTimeout(verificarAtualizacao, 2500);
+  setInterval(verificarAtualizacao, 10*60*1000);
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") verificarAtualizacao(); });
   if(API.modoDemo) $("#aviso-demo").classList.remove("oculto");
   if(E.aluno && E.pendentes.length) enviarPendentes();
   if(E.aluno) carregarGabarito();

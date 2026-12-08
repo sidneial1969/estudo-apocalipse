@@ -1,6 +1,6 @@
 // Service worker: deixa o estudo instalável e disponível sem internet.
 // Estratégia: rede primeiro (sempre a versão mais nova); sem conexão, usa a cópia guardada.
-const CACHE = "apoc-202612080908";
+const CACHE = "apoc-202612080914";
 const BASE = ["./", "index.html", "manifest.webmanifest",
   "assets/icones/icone-192.png", "assets/icones/icone-512.png", "assets/icones/apple-touch-icon.png",
   "assets/img/volta-jesus-1600.jpg", "assets/img/volta-jesus-mobile.jpg", "assets/img/ceu-cabecalho.jpg"];
@@ -19,6 +19,8 @@ self.addEventListener("install", e => {
   })());
 });
 
+self.addEventListener("message", e => { if (e.data === "atualizar") self.skipWaiting(); });
+
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
     for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
@@ -36,7 +38,9 @@ self.addEventListener("fetch", e => {
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     try {
-      const resp = await fetch(req);
+      // página e arquivo de versão: sempre confere no servidor (sem usar cópia velha do navegador)
+      const semCache = req.mode === "navigate" || url.pathname.endsWith("/versao.json") || url.pathname.endsWith("/lista.json");
+      const resp = await fetch(semCache ? new Request(req, {cache:"no-cache"}) : req);
       if (resp && resp.ok && (resp.type === "basic" || resp.type === "cors")) c.put(req, resp.clone());
       return resp;
     } catch (err) {
