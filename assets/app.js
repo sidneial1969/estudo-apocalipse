@@ -860,14 +860,14 @@
     let fechada = false;
     const fechar = (viaVoltar)=>{
       if(fechada) return; fechada = true;
-      Leitor.parar(); m.remove(); window.removeEventListener("popstate", aoVoltar);
+      Leitor.parar(); try{ speechSynthesis.cancel(); }catch(e){} bibliaFalando = null; m.remove(); window.removeEventListener("popstate", aoVoltar);
       if(!viaVoltar && history.state && history.state.janela) history.back();
     };
     const aoVoltar = ()=>fechar(true);
     window.addEventListener("popstate", aoVoltar);
     $("#voltar-v", m).onclick = ()=>fechar(false);
     m.addEventListener("click", e=>{ if(e.target===m || e.target.classList.contains("fecha")){ e.stopPropagation(); fechar(false); } }, true);
-    if(lista) $("#ouvir-v", m).onclick = e=>Leitor.alternar([{el:$("#vers", m), texto: ref.replace(/(\d+):/g,"capítulo $1, versículo ") + ". " + fala}], e.target);
+    if(lista) $("#ouvir-v", m).onclick = e=>falarBiblia(ref.replace(/(\d+):/g,"capítulo $1, versículo ") + ". " + fala, e.target, $("#vers", m));
   }
   // qualquer botão de referência ou citação abre a janela
   document.addEventListener("click", e=>{
@@ -970,16 +970,31 @@
     }
   };
   window.Leitor = Leitor;
-  // iPhone: "acorda" a voz do aparelho no primeiro toque na tela, antes de qualquer MP3 tocar
-  // (depois que um MP3 toca, o iPhone pode não deixar a voz do aparelho começar)
-  (function(){
-    if(!("speechSynthesis" in window)) return;
-    const acordar = ()=>{
-      document.removeEventListener("touchend", acordar, true); document.removeEventListener("click", acordar, true);
-      try{ const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "pt-BR"; speechSynthesis.speak(u); }catch(e){}
+  // Leitura dos versículos com a voz do aparelho — o mesmo jeito simples que funcionava no iPhone antes
+  let bibliaFalando = null;
+  function falarBiblia(texto, botao, el){
+    if(!("speechSynthesis" in window)) return toast("Este aparelho não tem leitura em voz alta.");
+    const parar = ()=>{
+      try{ speechSynthesis.cancel(); }catch(e){}
+      if(bibliaFalando){ bibliaFalando.botao.textContent = "🔊 Ouvir"; bibliaFalando.el && bibliaFalando.el.classList.remove("ouvindo"); }
+      bibliaFalando = null;
     };
-    document.addEventListener("touchend", acordar, true); document.addEventListener("click", acordar, true);
-  })();
+    if(bibliaFalando){ const mesmo = bibliaFalando.botao===botao; parar(); if(mesmo) return; }
+    Leitor.parar();                       // para o áudio da lição, se estiver tocando
+    bibliaFalando = {botao, el}; botao.textContent = "⏹ Parar"; if(el) el.classList.add("ouvindo");
+    const partes = texto.match(/[^.!?…;]+[.!?…;]*["”»]?\s*/g) || [texto];
+    let j = 0;
+    const fala = ()=>{
+      if(!bibliaFalando || bibliaFalando.botao!==botao) return;
+      if(j>=partes.length) return parar();
+      const u = new SpeechSynthesisUtterance(partes[j++].replace(/[“”"]/g,""));
+      u.lang = "pt-BR"; u.rate = Leitor.velocidade; const v = Leitor.voz(); if(v) u.voice = v;
+      u.onend = fala; u.onerror = fala;
+      speechSynthesis.speak(u);
+    };
+    fala();
+  }
+  window.falarBiblia = falarBiblia;
   // caixa de velocidade (todas da tela andam juntas)
   function selVel(semRotulo){
     const sel = `<select class="sel-vel" aria-label="Velocidade da leitura" title="Velocidade da leitura"><option value="0.75">0.75×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option><option value="1.3">1.3×</option><option value="1.5">1.5×</option></select>`;
