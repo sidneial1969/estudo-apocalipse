@@ -269,6 +269,26 @@
     const assunto = CFG.CONTATO_ASSUNTO || "Estudo do Apocalipse";
     return `<a href="mailto:${esc(CFG.CONTATO_EMAIL)}?subject=${encodeURIComponent(assunto)}">${esc(CFG.CONTATO_EMAIL)}</a> (no assunto, escreva: <b>${esc(assunto)}</b>)`;
   }
+  // Trava a rolagem da página de trás enquanto houver janela aberta (passagem bíblica, diagrama, etc.)
+  (function travaFundo(){
+    let y = 0, travado = false;
+    const aberto = ()=> !!document.querySelector(".modal-fundo, .visor");
+    const ajustar = ()=>{
+      const a = aberto();
+      if(a && !travado){
+        y = window.scrollY || 0; travado = true;
+        document.body.style.top = `-${y}px`;
+        document.documentElement.classList.add("travado");
+      } else if(!a && travado){
+        travado = false;
+        document.documentElement.classList.remove("travado");
+        document.body.style.top = "";
+        window.scrollTo(0, y);
+      }
+    };
+    new MutationObserver(ajustar).observe(document.body, {childList:true});
+  })();
+
   function modal(html){
     const f = document.createElement("div"); f.className="modal-fundo";
     f.innerHTML = `<div class="modal" role="dialog"><button class="fecha" aria-label="Fechar">✕</button>${html}</div>`;

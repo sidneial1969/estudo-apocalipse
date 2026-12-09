@@ -495,3 +495,9 @@ body{overflow-x:clip}
 .pf-voz{margin-top:.7rem;padding-top:.6rem;border-top:1px solid var(--borda,#ddd);display:flex;flex-direction:column;gap:.4rem}
 .pf-voz select{width:100%;max-width:100%;font-size:14px;padding:.35rem;border-radius:8px;border:1px solid var(--borda,#ccc);background:var(--fundo,#fff);color:var(--texto,#222)}
 .nota-ia{display:inline-block;margin-top:6px}
+/* janela aberta: só ela rola; a página de trás fica parada */
+.modal,.visor-area{overscroll-behavior:contain}
+.modal-fundo,.visor{overscroll-behavior:contain;touch-action:none}
+.modal,.visor-area{touch-action:pan-x pan-y pinch-zoom}
+html.travado,html.travado body{overflow:hidden}
+html.travado body{position:fixed;left:0;right:0;width:100%}
