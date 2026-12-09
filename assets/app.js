@@ -7,7 +7,7 @@
   const ESTADO_KEY = "apoc_estado";
 
   function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-  function hoje(){ return new Date().toLocaleDateString("pt-BR"); }
+  function hoje(){ return new Date().toLocaleDateString(window.LANG==="en"?"en-US":"pt-BR"); }
   function toast(msg, ms=2600){
     const t = document.createElement("div"); t.className="toast"; t.textContent=msg;
     document.body.appendChild(t); setTimeout(()=>t.remove(), ms);
@@ -51,10 +51,15 @@
   // ---------------- Gabarito (respostas sugeridas, liberadas por lição) ----------------
   let carregandoGab = null;
   async function carregarGabarito(forcar){
-    if(!forcar && E.gab && Date.now() - (E.gab.quando||0) < 120000) return E.gab;
+    if(!forcar && E.gab && E.gab.lang===window.LANG && Date.now() - (E.gab.quando||0) < 120000) return E.gab;
     if(carregandoGab) return carregandoGab;
     carregandoGab = API.chamar("gabarito", {}).then(r=>{
-      if(r && r.ok){ E.gab = {liberadas:r.liberadas||[], itens:r.itens||{}, quando:Date.now()}; gravar(); }
+      if(r && r.ok){
+        const itens = r.itens||{};
+        // em inglês, as palavras das lacunas vêm do texto da KJV
+        if(window.LANG==="en" && window.GABARITO_EN) Object.keys(itens).forEach(c=>{ if(window.GABARITO_EN[c]) itens[c] = Object.assign({}, itens[c], {resposta: window.GABARITO_EN[c]}); });
+        E.gab = {liberadas:r.liberadas||[], itens, quando:Date.now(), lang:window.LANG}; gravar();
+      }
       carregandoGab = null; return E.gab;
     }).catch(()=>{ carregandoGab = null; return E.gab; });
     return carregandoGab;
@@ -104,6 +109,7 @@
             <a class="btn btn-dourado btn-grande" href="#/cadastro">Começar agora</a>
             <a class="btn btn-vidro btn-grande" href="#/entrar">Já tenho cadastro</a>
           </div>
+          <button type="button" class="link-idioma" data-trocar-idioma>${window.LANG==="en" ? "🇧🇷 Estudo em português" : "🇺🇸 Study in English"}</button>
         </div>
       </section>
       ${blocoInstalar()}
@@ -284,14 +290,15 @@
     ["GB","Reino Unido","44",10,10],["CH","Suíça","41",9,9],["AU","Austrália","61",9,9],["AE","Emirados Árabes","971",8,9],
     ["IL","Israel","972",8,9],["JP","Japão","81",10,10],["ZA","África do Sul","27",9,9],["OUTRO","Outro país","",4,14]
   ];
+  const PAIS_PADRAO = window.LANG==="en" ? "US" : "BR";
   const bandeira = c => c.length===2 ? String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))) : "🌐";
   const paisDe = c => PAISES.find(p=>p[0]===c) || PAISES[0];
   const opcoesPais = (sel, comDDI) => PAISES.map(([c,n,ddi])=>`<option value="${c}" ${c===sel?"selected":""}>${bandeira(c)} ${n}${comDDI&&ddi?` (+${ddi})`:""}</option>`).join("");
   function campoTelefone(){
     return `<div class="campo"><label>Telefone / WhatsApp</label>
       <div class="tel-pais">
-        <span class="tel-sel"><span class="tel-band" aria-hidden="true">${bandeira("BR")}<i>▾</i></span><select name="tel_pais" aria-label="País do telefone">${opcoesPais("BR",true)}</select></span>
-        <span class="tel-ddi">+<input name="tel_ddi" value="55" inputmode="numeric" maxlength="4" aria-label="Código do país" readonly></span>
+        <span class="tel-sel"><span class="tel-band" aria-hidden="true">${bandeira(PAIS_PADRAO)}<i>▾</i></span><select name="tel_pais" aria-label="País do telefone">${opcoesPais(PAIS_PADRAO,true)}</select></span>
+        <span class="tel-ddi">+<input name="tel_ddi" value="${paisDe(PAIS_PADRAO)[2]}" inputmode="numeric" maxlength="4" aria-label="Código do país" readonly></span>
         <input name="telefone" type="tel" required placeholder="(65) 99999-9999" autocomplete="tel-national" inputmode="tel">
       </div>
       <small class="dica tel-ajuda">Brasil: DDD + número. De outro país? Escolha o país ou digite o número começando com + e o código.</small>
@@ -365,7 +372,7 @@
         <div class="campo"><label>Nome completo</label><input name="nome" required autocomplete="name"></div>
         <div class="campo"><label>E-mail</label><input name="email" type="email" required autocomplete="email"></div>
         ${campoTelefone()}
-        <div class="campo"><label>País onde mora</label><select name="pais">${opcoesPais("BR",false)}</select></div>
+        <div class="campo"><label>País onde mora</label><select name="pais">${opcoesPais(PAIS_PADRAO,false)}</select></div>
         <div class="linha2" id="linha-local">
           <div class="campo"><label>Cidade</label><input name="cidade" required autocomplete="address-level2"></div>
           <div class="campo" id="campo-uf"><label>UF</label><select name="uf" required><option value=""></option>${UFS.map(u=>`<option ${u==="MT"?"selected":""}>${u}</option>`).join("")}</select></div>
@@ -567,9 +574,12 @@
     return html.replace(/\bp\. (1[01]\d)\b/g, (m, pg)=>{
       const i = (C.recursos||[]).findIndex(r=>r.pagina===Number(pg));
       return i<0 ? m : `<button type="button" class="cit cit-rec" data-recurso="${i}">${m}</button><button type="button" class="ir-recursos" title="Ir para os diagramas no final da lição">↓ veja no final da lição</button>`;
-    }).replace(/ e (1[01]\d)\)/g, (m, pg)=>{
+    }).replace(/\bpp\. (1[01]\d)\b/g, (m, pg)=>{
       const i = (C.recursos||[]).findIndex(r=>r.pagina===Number(pg));
-      return i<0 ? m : ` e <button type="button" class="cit cit-rec" data-recurso="${i}">${pg}</button>)`;
+      return i<0 ? m : `<button type="button" class="cit cit-rec" data-recurso="${i}">${m}</button><button type="button" class="ir-recursos" title="Ir para os diagramas no final da lição">↓ veja no final da lição</button>`;
+    }).replace(/ (?:e|and) (1[01]\d)\)/g, (m, pg)=>{
+      const i = (C.recursos||[]).findIndex(r=>r.pagina===Number(pg));
+      return i<0 ? m : `${m.slice(0, m.indexOf(pg))}<button type="button" class="cit cit-rec" data-recurso="${i}">${pg}</button>)`;
     });
   }
   document.addEventListener("click", e=>{
@@ -617,7 +627,7 @@
     if(pt.tipo==="vf"){
       r = r||{};
       return (pt.instrucao?`<p class="vf-inst">${esc(pt.instrucao)}</p>`:"") + pt.itens.map((it,j)=>`<div class="vf"><span class="bt">
-        <button type="button" ${d} data-i="${j}" data-v="V" class="${r[j]==="V"?"on":""}" aria-label="Verdadeiro">V</button>
+        <button type="button" ${d} data-i="${j}" data-v="V" class="${r[j]==="V"?"on":""}" aria-label="${T("Verdadeiro")}">${window.LANG==="en"?"T":"V"}</button>
         <button type="button" ${d} data-i="${j}" data-v="F" class="${r[j]==="F"?"on":""}" aria-label="Falso">F</button></span><span>${esc(it)}</span></div>`).join("");
     }
     if(pt.tipo==="relacionar"){
@@ -813,7 +823,11 @@
   // ---------------- Janela da Bíblia (texto já incluído no site) ----------------
   // Mesmo padrão usado para montar data/biblia.js: acha citações como "Ap 7:15; 11:19" nos textos
   const LIV_RE = "(?:[1-3]\\s?)?[A-ZÁÉÍÓÚÊÂÔ][a-záéíóúêâôãõç]{0,13}";
-  const CIT_RE = new RegExp("(?<![\\wÀ-ÿ])(" + LIV_RE + "\\s\\d+:\\d+[\\d,\\s\\-–]*(?:[–-]\\d+:\\d+)?(?:;\\s*(?:" + LIV_RE + "\\s)?\\d+:\\d+[\\d,\\s\\-–]*(?:[–-]\\d+:\\d+)?)*)", "g");
+  let CIT_RE = new RegExp("(?<![\\wÀ-ÿ])(" + LIV_RE + "\\s\\d+:\\d+[\\d,\\s\\-–]*(?:[–-]\\d+:\\d+)?(?:;\\s*(?:" + LIV_RE + "\\s)?\\d+:\\d+[\\d,\\s\\-–]*(?:[–-]\\d+:\\d+)?)*)", "g");
+  if(window.LANG==="en" && window.BIBLIA && window.BIBLIA.livros){
+    const LV = "(?:" + window.BIBLIA.livros.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|") + ")";
+    CIT_RE = new RegExp("(?<![\\w])(" + LV + "\\s\\d+:\\d+[\\d,\\s\\-–]*(?:[–-]\\d+:\\d+)?(?:;\\s*(?:" + LV + "\\s)?\\d+:\\d+[\\d,\\s\\-–]*(?:[–-]\\d+:\\d+)?)*)", "g");
+  }
   function refsBiblia(){ return (window.BIBLIA && window.BIBLIA.refs) || {}; }
   // transforma citações em botões que abrem a janela (o texto continua idêntico)
   function comCitacoes(html){
@@ -844,7 +858,8 @@
       const [cap0] = lista[0], doCap = lista.filter(x=>x[0]===cap0);
       const r0 = `${cap0}:${doCap[0][1]}` + (doCap.length>1 ? `-${doCap[doCap.length-1][1]}` : "");
       const a0 = window.Biblia && Biblia.analisar(r0);
-      if(a0) linkOutras = a0.ara;
+      if(window.LANG==="en") linkOutras = "https://www.biblegateway.com/passage/?search=" + encodeURIComponent(r0) + "&version=KJV;NKJV;NIV";
+      else if(a0) linkOutras = a0.ara;
     }
     const m = modal(`<h3>${esc(ref)}</h3><div class="versiculo" id="vers">${corpo}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px">
@@ -867,7 +882,7 @@
     window.addEventListener("popstate", aoVoltar);
     $("#voltar-v", m).onclick = ()=>fechar(false);
     m.addEventListener("click", e=>{ if(e.target===m || e.target.classList.contains("fecha")){ e.stopPropagation(); fechar(false); } }, true);
-    if(lista) $("#ouvir-v", m).onclick = e=>falarBiblia(ref.replace(/(\d+):/g,"capítulo $1, versículo ") + ". " + fala, e.target, $("#vers", m));
+    if(lista) $("#ouvir-v", m).onclick = e=>falarBiblia((window.LANG==="en" ? ref.replace(/(\d+):/g,"chapter $1, verse ") : ref.replace(/(\d+):/g,"capítulo $1, versículo ")) + ". " + fala, e.target, $("#vers", m));
   }
   // qualquer botão de referência ou citação abre a janela
   document.addEventListener("click", e=>{
@@ -878,11 +893,15 @@
   // ---------------- Leitura em áudio ----------------
   // Áudios gravados (vozes clonadas): audio/lista.json diz quais trechos já têm MP3
   const Gravados = {ids:new Set(), v:""};
-  fetch("audio/lista.json", {cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(j){ Gravados.ids = new Set(j.ids||[]); Gravados.v = j.versao||""; } }).catch(()=>{});
+  if(window.LANG!=="en") fetch("audio/lista.json", {cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{ if(j){ Gravados.ids = new Set(j.ids||[]); Gravados.v = j.versao||""; } }).catch(()=>{});
   const Leitor = {
     velocidade: (()=>{ try{ return Number(localStorage.getItem("apoc_vel"))||1; }catch(_){ return 1; } })(), fila:[], i:0, botao:null, ativo:false, _som:null,
     get som(){ if(!this._som) this._som = new Audio(); return this._som; },
     voz(){
+      if(window.LANG==="en"){
+        const ve = speechSynthesis.getVoices().filter(v=>/^en[-_]US/i.test(v.lang));
+        return ve.find(v=>/Samantha|Google|Natural|Online|Aria|Jenny/i.test(v.name)) || ve[0] || speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));
+      }
       const vs = speechSynthesis.getVoices().filter(v=>/pt[-_]BR/i.test(v.lang));
       return vs.find(v=>/Google|Francisca|Luciana|Natural|Online/i.test(v.name)) || vs[0] || speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang));
     },
@@ -945,7 +964,7 @@
         if(!this.ativo) return;
         if(j>=partes.length) return this.proximo();
         const u = new SpeechSynthesisUtterance(partes[j++].replace(/[“”"]/g,""));
-        u.lang = "pt-BR"; u.rate = this.velocidade; const v = this.voz(); if(v) u.voice = v;
+        u.lang = window.LANG==="en"?"en-US":"pt-BR"; u.rate = this.velocidade; const v = this.voz(); if(v) u.voice = v;
         u.onstart = ()=>{ comecou = true; };
         u.onend = fala; u.onerror = fala;
         speechSynthesis.speak(u);
@@ -988,7 +1007,7 @@
       if(!bibliaFalando || bibliaFalando.botao!==botao) return;
       if(j>=partes.length) return parar();
       const u = new SpeechSynthesisUtterance(partes[j++].replace(/[“”"]/g,""));
-      u.lang = "pt-BR"; u.rate = Leitor.velocidade; const v = Leitor.voz(); if(v) u.voice = v;
+      u.lang = window.LANG==="en"?"en-US":"pt-BR"; u.rate = Leitor.velocidade; const v = Leitor.voz(); if(v) u.voice = v;
       u.onend = fala; u.onerror = fala;
       speechSynthesis.speak(u);
     };
@@ -1025,10 +1044,10 @@
       {text:String(n), color:"#fff", bold:true, fontSize:18, margin:[10,6,10,6]},
       {text:L.titulo.toUpperCase(), color:"#fff", bold:true, fontSize:17, characterSpacing:1.5, margin:[0,8,0,6]}]]},
       layout:{fillColor:()=>ROXO, hLineWidth:()=>0, vLineWidth:()=>0}, pageBreak: primeira ? undefined : "before"});
-    out.push({text:[{text:"Aluno(a): "},{text:E.aluno.nome, bold:true},` · ${E.aluno.cidade||""}${E.aluno.uf?"/"+E.aluno.uf:""} · Gerado em ${hoje()}${P.concluida?" · Lição concluída":""}`], fontSize:8, color:"#666", margin:[0,6,0,8]});
+    out.push({text:[{text:(window.LANG==="en"?"Student: ":"Aluno(a): ")},{text:E.aluno.nome, bold:true},` · ${E.aluno.cidade||""}${E.aluno.uf?"/"+E.aluno.uf:""} · ${window.LANG==="en"?"Generated on":"Gerado em"} ${hoje()}${P.concluida?(window.LANG==="en"?" · Lesson completed":" · Lição concluída"):""}`], fontSize:8, color:"#666", margin:[0,6,0,8]});
     L.intro.forEach(p=>out.push({text:p, bold:true, color:CINZA, margin:[0,0,0,6], alignment:"justify"}));
     const corr = (P.concluida && gabLiberado(n)) ? Gabarito.corrigirLicao(n, L, R, E.gab.itens) : null;
-    if(corr && corr.objetivas) out.push({text:`Resultado: ${corr.acertos} de ${corr.objetivas} questões objetivas corretas (${corr.pct}%).`, bold:true, color:"#1d6b43", margin:[0,0,0,6]});
+    if(corr && corr.objetivas) out.push({text:T(`Resultado: ${corr.acertos} de ${corr.objetivas} questões objetivas corretas (${corr.pct}%).`), bold:true, color:"#1d6b43", margin:[0,0,0,6]});
     L.perguntas.forEach(q=>{
       const bloco = [{text:[{text:q.n+"  ", bold:true, color:ROXO, fontSize:13},{text:q.pergunta+" ", bold:true},{text:q.ref, italics:true, color:ROXO},(q.instrucao?{text:" "+q.instrucao, bold:true}:"")], margin:[0,10,0,4]}];
       q.partes.forEach((pt,i)=>{
@@ -1054,7 +1073,7 @@
         if(pt.tipo==="vf"){
           const a = r||{};
           if(pt.instrucao) bloco.push({text:pt.instrucao, margin:[0,0,0,2]});
-          pt.itens.forEach((o,j)=>bloco.push(itemCaixa(a[j]||"", o)));
+          pt.itens.forEach((o,j)=>bloco.push(itemCaixa(window.LANG==="en" && a[j]==="V" ? "T" : (a[j]||""), o)));
         }
         if(pt.tipo==="relacionar"){
           const a = r||{};
@@ -1065,7 +1084,7 @@
         const c = corr && corr.porParte[`${q.n}_${i}`];
         if(c){
           const cor = c.ok===null ? "#7a5a00" : c.ok ? "#1d6b43" : "#a3261b";
-          const rot = c.ok===null ? "Resposta sugerida: " : c.ok ? "Correta" : "Incorreta. Resposta correta: ";
+          const rot = c.ok===null ? T("Resposta sugerida:")+" " : c.ok ? T("Correta") : (window.LANG==="en"?"Incorrect. Correct answer: ":"Incorreta. Resposta correta: ");
           bloco.push({table:{widths:["*"], body:[[{text:[{text:rot, bold:true}, c.ok===true ? "" : c.texto], color:cor, fontSize:9, margin:[6,3,6,3]}]]},
             layout:{fillColor:()=> c.ok===null ? "#fff6dd" : c.ok ? "#e6f4ec" : "#fdecea", hLineWidth:()=>0, vLineWidth:()=>0}, margin:[0,3,0,3]});
         }
@@ -1076,10 +1095,10 @@
     if(L.compromisso){
       const c = P.compromisso || {};
       out.push({table:{widths:["*"], body:[[{stack:[
-        {text:"Meu compromisso:", bold:true, fontSize:13, color:ROXO, margin:[0,0,0,4]},
+        {text:T("Meu compromisso:"), bold:true, fontSize:13, color:ROXO, margin:[0,0,0,4]},
         {text:L.compromisso.texto, bold:true, margin:[0,0,0,8]},
-        {text:["Assinatura: ", c.aceito && c.assinatura ? {text:c.assinatura, italics:true, decoration:"underline"} : "______________________________________________"]},
-        {text:["Data: ", c.data ? {text:c.data, italics:true, decoration:"underline"} : "____/____/______"], margin:[0,4,0,0]}
+        {text:[T("Assinatura:")+" ", c.aceito && c.assinatura ? {text:c.assinatura, italics:true, decoration:"underline"} : "______________________________________________"]},
+        {text:[T("Data:")+" ", c.data ? {text:c.data, italics:true, decoration:"underline"} : "____/____/______"], margin:[0,4,0,0]}
       ], margin:[10,8,10,10]}]]}, layout:{fillColor:()=>LAV, hLineWidth:()=>0, vLineWidth:()=>0}, margin:[0,14,0,0], unbreakable:true});
     }
     return out;
@@ -1088,9 +1107,9 @@
     return new Promise((ok,erro)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=erro; document.head.appendChild(s); });
   }
   async function gerarPDF(ns){
-    const nome = ns.length===1 ? `Licao-${String(ns[0]).padStart(2,"0")}-${C.licoes[ns[0]].titulo}` : "Apocalipse-Revelacoes-de-Esperanca";
+    const nome = ns.length===1 ? `${window.LANG==="en"?"Lesson":"Licao"}-${String(ns[0]).padStart(2,"0")}-${C.licoes[ns[0]].titulo}` : (window.LANG==="en"?"Revelation-Revelations-of-Hope":"Apocalipse-Revelacoes-de-Esperanca");
     const arquivo = (nome + "-" + E.aluno.nome.split(" ")[0]).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w-]+/g,"-") + ".pdf";
-    toast("Gerando PDF…");
+    toast(T("Gerando PDF…"));
     ns.forEach(n=>evento("pdf", n));
     try{
       if(!window.pdfMake) await carregarScript("assets/vendor/pdfmake.min.js");
@@ -1140,6 +1159,16 @@
   }
   const passoFonte = d=>{ const i = NIVEIS_FONTE.indexOf(fonteAtual); const j = i<0 ? NIVEIS_FONTE.indexOf(100) : Math.min(NIVEIS_FONTE.length-1, Math.max(0, i+d)); aplicarFonte(NIVEIS_FONTE[j]); };
   aplicarFonte(fonteAtual);
+  // idioma (português / inglês)
+  function trocarIdioma(){
+    try{ localStorage.setItem("apoc_lang", window.LANG==="en" ? "pt" : "en"); }catch(_){}
+    if(/[?&]lang=/.test(location.search)) location.href = location.pathname + location.hash;
+    else location.reload();
+  }
+  $("#btn-idioma").textContent = window.LANG==="en" ? "PT" : "EN";
+  $("#btn-idioma").title = window.LANG==="en" ? "Ver em português" : "View in English";
+  $("#btn-idioma").onclick = trocarIdioma;
+  document.addEventListener("click", e=>{ if(e.target.closest("[data-trocar-idioma]")) trocarIdioma(); });
   $("#btn-fonte").onclick = e=>{ e.stopPropagation(); const pf=$("#painel-fonte"); pf.classList.toggle("oculto"); $("#btn-fonte").setAttribute("aria-expanded", String(!pf.classList.contains("oculto"))); };
   $("#fonte-menos").onclick = ()=>passoFonte(-1);
   $("#fonte-mais").onclick = ()=>passoFonte(1);

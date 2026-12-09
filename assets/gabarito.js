@@ -30,7 +30,7 @@
   function legivel(parte, val){
     const t = parte.tipo;
     if(t==="opcoes") return val.map(i=>`${L[i]}) ${parte.opcoes[i]||""}`).join("  •  ");
-    if(t==="vf") return val.map((v,i)=>`${i+1}. ${v==="V"?"Verdadeiro":"Falso"}`).join("  •  ");
+    if(t==="vf") { const tr = window.T || (x=>x); return val.map((v,i)=>`${i+1}. ${tr(v==="V"?"Verdadeiro":"Falso")}`).join("  •  "); }
     if(t==="lacunas") return val.join("  •  ");
     if(t==="relacionar") return val.map((v,i)=>{ const e = (parte.esquerda||[]).find(x=>x.trim().toLowerCase().startsWith(v+")")); return `${parte.direita[i]||""} → ${e||v}`; }).join("  •  ");
     return val;
