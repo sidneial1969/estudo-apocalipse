@@ -74,7 +74,7 @@
     $("#btn-sair").classList.toggle("oculto", !E.aluno);
   }
   const ASSINATURA = () => CFG.DESENVOLVEDOR ? `<p class="assinatura-site">Desenvolvimento: ${esc(CFG.DESENVOLVEDOR)} · Versão ${esc(CFG.VERSAO_SITE||"1.0")}${CFG.DATA_VERSAO?` · ${esc(CFG.DATA_VERSAO)}`:""}</p>` : "";
-  const CREDITO = () => `<p class="credito">${esc(C.credito)} <a href="${C.creditoUrl}" target="_blank" rel="noopener">${C.creditoUrl.replace("https://","")}</a>.<br>Diagramas dos Recursos adicionais: © Casa Publicadora Brasileira.<br>Textos bíblicos da janela de consulta: Bíblia Livre (Creative Commons BY 3.0 BR).</p>` + ASSINATURA();
+  const CREDITO = () => `<p class="credito">${esc(C.credito)} <a href="${C.creditoUrl}" target="_blank" rel="noopener">${C.creditoUrl.replace("https://","")}</a>.<br>Diagramas dos Recursos adicionais: © Casa Publicadora Brasileira.<br>Textos bíblicos da janela de consulta: Bíblia Livre (Creative Commons BY 3.0 BR).${window.LANG==="en" ? `<br><span class="nota-ia"><b>Translation note:</b> This English edition was translated from the original Portuguese with the help of artificial intelligence. The translation is faithful to the original text: nothing was added, removed, changed, or improved.</span>` : ""}</p>` + ASSINATURA();
 
   // ---------------- Rotas ----------------
   function rota(){
@@ -1145,7 +1145,7 @@
       const doc = {
         pageSize:"A4", pageMargins:[40,40,40,50], content:conteudo,
         defaultStyle:{fontSize:10, lineHeight:1.2, color:"#222"},
-        footer:(pag,tot)=>({columns:[{text:`${C.credito} ${C.creditoUrl.replace("https://","")}`, fontSize:7, color:"#888"},{text:`${pag}/${tot}`, width:30, alignment:"right", fontSize:7, color:"#888"}], margin:[40,15,40,0]}),
+        footer:(pag,tot)=>({columns:[{text:`${C.credito} ${C.creditoUrl.replace("https://","")}${window.LANG==="en" ? " Translated from the Portuguese with the help of artificial intelligence, faithfully and without any changes or improvements." : ""}`, fontSize:7, color:"#888"},{text:`${pag}/${tot}`, width:30, alignment:"right", fontSize:7, color:"#888"}], margin:[40,15,40,0]}),
         info:{title: nome.replace(/-/g," "), author: E.aluno.nome}
       };
       pdfMake.createPdf(doc).download(arquivo);
