@@ -24,6 +24,6 @@ window.CONFIG = {
 
   // Assinatura do site (aparece em letra pequena na capa e na Apresentação)
   DESENVOLVEDOR: "Sidnei de Almeida",
-  VERSAO_SITE: "1.0",
+  VERSAO_SITE: "2.0",
   DATA_VERSAO: "novembro de 2026"
 };

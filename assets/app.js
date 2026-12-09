@@ -73,7 +73,18 @@
     $("#topo-usuario").textContent = E.aluno ? E.aluno.nome.split(" ")[0] : "";
     $("#btn-sair").classList.toggle("oculto", !E.aluno);
   }
-  const ASSINATURA = () => CFG.DESENVOLVEDOR ? `<p class="assinatura-site">Desenvolvimento: ${esc(CFG.DESENVOLVEDOR)} · Versão ${esc(CFG.VERSAO_SITE||"1.0")}${CFG.DATA_VERSAO?` · ${esc(CFG.DATA_VERSAO)}`:""}</p>` : "";
+  // versão e data saem do número da publicação (?v=AAAAMMDDhhmm), então ficam sempre atualizadas
+  const ASSINATURA = () => {
+    if(!CFG.DESENVOLVEDOR) return "";
+    const en = window.LANG==="en", m = String(VERSAO_APP).match(/^(\d{4})(\d{2})(\d{2})/);
+    let data = CFG.DATA_VERSAO || "";
+    if(m){
+      const d = new Date(+m[1], +m[2]-1, +m[3]);
+      data = (en ? "updated " : "atualizada em ") + d.toLocaleDateString(en ? "en-US" : "pt-BR", {day:"numeric", month:"long", year:"numeric"});
+    }
+    const ver = esc(CFG.VERSAO_SITE || "1.0") + (VERSAO_APP ? `.${VERSAO_APP.slice(2,8)}` : "");
+    return `<p class="assinatura-site" translate="no">${en ? "Developed by" : "Desenvolvimento:"} ${esc(CFG.DESENVOLVEDOR)} · ${en ? "Version" : "Versão"} ${ver}${data ? ` · ${esc(data)}` : ""}</p>`;
+  };
   const CREDITO = () => `<p class="credito">${esc(C.credito)} <a href="${C.creditoUrl}" target="_blank" rel="noopener">${C.creditoUrl.replace("https://","")}</a>.<br>Diagramas dos Recursos adicionais: © Casa Publicadora Brasileira.<br>Textos bíblicos da janela de consulta: Bíblia Livre (Creative Commons BY 3.0 BR).${window.LANG==="en" ? `<br><span class="nota-ia"><b>Translation note:</b> This English edition was translated from the original Portuguese with the help of artificial intelligence. The translation is faithful to the original text: nothing was added, removed, changed, or improved.</span>` : ""}</p>` + ASSINATURA();
 
   // ---------------- Rotas ----------------
