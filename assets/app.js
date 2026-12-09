@@ -138,6 +138,7 @@
         <li><b>⏸ Pausar:</b> enquanto o áudio toca, aparece o botão dourado <b>⏸ Pausar</b>. Toque para parar e ler a Bíblia ou responder com calma; depois toque em <b>▶ Continuar</b> e o áudio segue de onde parou. <b>⏹ Parar</b> encerra a leitura.</li>
         <li><b>⏩ Velocidade:</b> ao lado de cada botão de ouvir há a caixa de velocidade (0,75× a 1,5×). Escolha mais devagar ou mais rápido; a escolha fica guardada.</li>
         <li><b>🔠 Tamanho da letra:</b> toque no botão <span class="dica-aa">A<small>A</small></span> no topo da tela e use <b>A−</b> e <b>A+</b>. Vale para todas as telas e fica guardado no seu aparelho. “Voltar ao normal” desfaz.</li>
+        <li><b>🗣 Voz da leitura:</b> no mesmo botão, escolha a voz do aparelho que lê o texto e toque em “Testar voz”. No iPhone, vozes melhores (Premium/Aprimorada) podem ser baixadas em Ajustes › Acessibilidade › Conteúdo Falado › Vozes.</li>
         <li><b>🌙 Tema escuro:</b> toque na lua no topo para ler com fundo escuro; toque no sol para voltar ao claro.</li>
         <li><b>📖 Bíblia:</b> toque em uma referência (ex.: <i>Apocalipse 1:3</i>) para ler o texto numa janela, sem sair do estudo. Lá também dá para comparar com outras versões.</li>
         <li><b>✍️ Responder:</b> as respostas são salvas sozinhas. Depois de responder, aparece o comentário da pergunta.</li>
@@ -897,13 +898,37 @@
   const Leitor = {
     velocidade: (()=>{ try{ return Number(localStorage.getItem("apoc_vel"))||1; }catch(_){ return 1; } })(), fila:[], i:0, botao:null, ativo:false, _som:null,
     get som(){ if(!this._som) this._som = new Audio(); return this._som; },
+    // escolhe a voz do aparelho no idioma certo: a que o aluno escolheu, senão a de melhor qualidade
+    vozes(){
+      if(!("speechSynthesis" in window)) return [];
+      const todas = speechSynthesis.getVoices();
+      const en = window.LANG==="en";
+      const doIdioma = todas.filter(v=> en ? /^en([-_]|$)/i.test(v.lang) : /^pt([-_]|$)/i.test(v.lang));
+      const nota = v=>{
+        let n = 0;
+        if(en ? /^en[-_]US/i.test(v.lang) : /^pt[-_]BR/i.test(v.lang)) n += 40;
+        else if(en && /^en[-_](GB|AU|CA|IE)/i.test(v.lang)) n += 20;
+        if(/premium|enhanced|aprimorad|neural|natural|online/i.test(v.name)) n += 30;
+        if(en && /Ava|Zoe|Allison|Samantha|Evan|Nathan|Tom|Susan|Aria|Jenny|Guy|Google US English/i.test(v.name)) n += 15;
+        if(!en && /Luciana|Francisca|Felipe|Google portugu/i.test(v.name)) n += 15;
+        if(/Google/i.test(v.name)) n += 5;
+        if(/Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Wobble|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Zarvox|Junior|Ralph|Fred|Kathy|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley/i.test(v.name)) n -= 60;
+        return n;
+      };
+      return doIdioma.sort((a,b)=>nota(b)-nota(a));
+    },
     voz(){
-      if(window.LANG==="en"){
-        const ve = speechSynthesis.getVoices().filter(v=>/^en[-_]US/i.test(v.lang));
-        return ve.find(v=>/Samantha|Google|Natural|Online|Aria|Jenny/i.test(v.name)) || ve[0] || speechSynthesis.getVoices().find(v=>/^en/i.test(v.lang));
-      }
-      const vs = speechSynthesis.getVoices().filter(v=>/pt[-_]BR/i.test(v.lang));
-      return vs.find(v=>/Google|Francisca|Luciana|Natural|Online/i.test(v.name)) || vs[0] || speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang));
+      const vs = this.vozes(); if(!vs.length) return null;
+      let pref = ""; try{ pref = localStorage.getItem("apoc_voz_"+window.LANG)||""; }catch(_){}
+      return vs.find(v=>v.voiceURI===pref || v.name===pref) || vs[0];
+    },
+    // no Android/Chrome a lista de vozes chega depois; espera um pouco para não cair na voz padrão (português)
+    prontas(){
+      if(!("speechSynthesis" in window) || speechSynthesis.getVoices().length) return Promise.resolve();
+      return new Promise(ok=>{
+        const t = setTimeout(ok, 1500);
+        speechSynthesis.addEventListener("voiceschanged", function f(){ if(speechSynthesis.getVoices().length){ clearTimeout(t); speechSynthesis.removeEventListener("voiceschanged", f); ok(); } });
+      });
     },
     alternar(fila, botao){
       if(!("speechSynthesis" in window) && !fila.some(b=>Gravados.ids.has(b.id))) return toast("Seu navegador não tem leitura em voz alta.");
@@ -947,6 +972,7 @@
         return;
       }
       if(!("speechSynthesis" in window)) return this.proximo();
+      if(!speechSynthesis.getVoices().length && !this._esperou){ this._esperou = true; this.i--; return this.prontas().then(()=>this.proximo()); }
       // libera o tocador de MP3 antes de usar a voz do aparelho (no iPhone os dois disputam o som)
       this.soltarSom();
       // destrava o leitor do aparelho (no iPhone ele pode ficar "pausado" ou preso de uma leitura anterior)
@@ -1011,7 +1037,7 @@
       u.onend = fala; u.onerror = fala;
       speechSynthesis.speak(u);
     };
-    fala();
+    if(speechSynthesis.getVoices().length) fala(); else Leitor.prontas().then(fala);
   }
   window.falarBiblia = falarBiblia;
   // caixa de velocidade (todas da tela andam juntas)
@@ -1173,6 +1199,23 @@
   $("#fonte-menos").onclick = ()=>passoFonte(-1);
   $("#fonte-mais").onclick = ()=>passoFonte(1);
   $("#fonte-padrao").onclick = ()=>aplicarFonte(100);
+  // escolha da voz da leitura (voz do aparelho)
+  function montarVozes(){
+    const sel = $("#sel-voz"); if(!sel) return;
+    const vs = Leitor.vozes(); const atual = Leitor.voz();
+    $("#pf-voz").classList.toggle("oculto", !vs.length);
+    sel.innerHTML = vs.map(v=>`<option value="${esc(v.voiceURI||v.name)}"${atual&&v===atual?" selected":""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("");
+  }
+  if("speechSynthesis" in window){
+    montarVozes(); speechSynthesis.addEventListener("voiceschanged", montarVozes);
+    $("#sel-voz").onchange = e=>{ try{ localStorage.setItem("apoc_voz_"+window.LANG, e.target.value); }catch(_){} };
+    $("#testar-voz").onclick = ()=>{
+      try{ speechSynthesis.cancel(); }catch(_){}
+      const u = new SpeechSynthesisUtterance(window.LANG==="en" ? "Blessed is he that readeth, and they that hear the words of this prophecy." : "Bem-aventurados aqueles que leem e aqueles que ouvem as palavras da profecia.");
+      u.lang = window.LANG==="en"?"en-US":"pt-BR"; u.rate = Leitor.velocidade; const v = Leitor.voz(); if(v) u.voice = v;
+      speechSynthesis.speak(u);
+    };
+  }
   document.addEventListener("click", e=>{ const pf=$("#painel-fonte"); if(!pf.classList.contains("oculto") && !e.target.closest("#painel-fonte,#btn-fonte")) { pf.classList.add("oculto"); $("#btn-fonte").setAttribute("aria-expanded","false"); } });
   // aviso de nova versão: confere ao abrir, ao voltar para o app e a cada 10 minutos
   async function verificarAtualizacao(){

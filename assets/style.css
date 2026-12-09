@@ -491,3 +491,6 @@ body{overflow-x:clip}
 /* ===== Idioma ===== */
 .btn-idioma{font:700 13px var(--sans);letter-spacing:.04em;min-width:38px}
 .link-idioma{display:inline-block;margin-top:16px;background:none;border:0;color:var(--ouro-cl);font:600 .95rem var(--sans);text-decoration:underline;cursor:pointer;padding:4px}
+/* escolha da voz da leitura */
+.pf-voz{margin-top:.7rem;padding-top:.6rem;border-top:1px solid var(--borda,#ddd);display:flex;flex-direction:column;gap:.4rem}
+.pf-voz select{width:100%;max-width:100%;font-size:14px;padding:.35rem;border-radius:8px;border:1px solid var(--borda,#ccc);background:var(--fundo,#fff);color:var(--texto,#222)}

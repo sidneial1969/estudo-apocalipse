@@ -34,7 +34,7 @@
     "Textos bíblicos da janela de consulta: Bíblia Livre (Creative Commons BY 3.0 BR).":"Bible texts in the reading window: King James Version (public domain).",
     "Os editores":"The editors",
     // ----- tamanho da letra -----
-    "Tamanho da letra":"Text size","Aumentar letra":"Larger text","Diminuir letra":"Smaller text","Voltar ao normal":"Back to normal",
+    "Tamanho da letra":"Text size","Aumentar letra":"Larger text","Diminuir letra":"Smaller text","Voltar ao normal":"Back to normal","Voz da leitura":"Reading voice","🔊 Testar voz":"🔊 Test voice",
     // ----- instalar -----
     "Instale o estudo no seu celular":"Install the study on your phone",
     "Abre como um aplicativo, com ícone na tela inicial e funciona até sem internet.":"It opens like an app, with an icon on your home screen, and works even offline.",
@@ -58,7 +58,7 @@
     ". Toque para parar e ler a Bíblia ou responder com calma; depois toque em":". Tap it to stop and read the Bible or answer calmly; then tap",
     "e o áudio segue de onde parou.":"and the audio continues where it stopped.","encerra a leitura.":"ends the reading.",
     "⏩ Velocidade:":"⏩ Speed:","ao lado de cada botão de ouvir há a caixa de velocidade (0,75× a 1,5×). Escolha mais devagar ou mais rápido; a escolha fica guardada.":"next to each listen button there is a speed box (0.75× to 1.5×). Choose slower or faster; your choice is saved.",
-    "🔠 Tamanho da letra:":"🔠 Text size:","toque no botão":"tap the button","no topo da tela e use":"at the top of the screen and use",
+    "🔠 Tamanho da letra:":"🔠 Text size:","🗣 Voz da leitura:":"🗣 Reading voice:","no mesmo botão, escolha a voz do aparelho que lê o texto e toque em “Testar voz”. No iPhone, vozes melhores (Premium/Aprimorada) podem ser baixadas em Ajustes › Acessibilidade › Conteúdo Falado › Vozes.":" in the same button, choose the device voice that reads the text and tap “Test voice”. On iPhone, better voices (Premium/Enhanced) can be downloaded in Settings › Accessibility › Spoken Content › Voices.","toque no botão":"tap the button","no topo da tela e use":"at the top of the screen and use",
     ". Vale para todas as telas e fica guardado no seu aparelho. “Voltar ao normal” desfaz.":". It applies to all screens and is saved on your device. “Back to normal” undoes it.",
     "🌙 Tema escuro:":"🌙 Dark theme:","toque na lua no topo para ler com fundo escuro; toque no sol para voltar ao claro.":"tap the moon at the top to read with a dark background; tap the sun to go back to light.",
     "📖 Bíblia:":"📖 Bible:","toque em uma referência (ex.:":"tap a reference (e.g.,",
