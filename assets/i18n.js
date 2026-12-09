@@ -137,7 +137,7 @@
     "Próxima lição →":"Next lesson →","Próxima lição":"Next lesson","Próxima ›":"Next ›","📄 Baixar lição em PDF":"📄 Download lesson as PDF","📄 Baixar em PDF":"📄 Download as PDF",
     "Diagramas do caderno que ajudam a aprofundar esta lição:":"Diagrams from the booklet that help you go deeper into this lesson:",
     "📚 Ver todos os diagramas e recursos adicionais →":"📚 See all diagrams and additional resources →","❖ Diagramas e recursos adicionais":"❖ Diagrams and additional resources",
-    "Diagramas e quadros que acompanham o caderno de estudos. Toque em uma página para ampliar.":"Diagrams and charts that accompany the study booklet. Tap a page to enlarge it. (The diagrams are still in Portuguese; an English version is coming.)",
+    "Diagramas e quadros que acompanham o caderno de estudos. Toque em uma página para ampliar.":"Diagrams and charts that accompany the study booklet. Tap a page to enlarge it.",
     "↓ veja no final da lição":"↓ see at the end of the lesson","Ir para os diagramas no final da lição":"Go to the diagrams at the end of the lesson",
     "⏳ As respostas sugeridas desta lição ainda não foram liberadas. Volte mais tarde para conferir.":"⏳ The suggested answers for this lesson have not been released yet. Come back later to check.",
     "✅ As respostas sugeridas desta lição já estão disponíveis.":"✅ The suggested answers for this lesson are now available.",

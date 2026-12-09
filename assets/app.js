@@ -505,6 +505,7 @@
   }
 
   // ---------------- Recursos adicionais ----------------
+  const RDIR = window.LANG==="en" ? "recursos/en/" : "recursos/";
   function telaRecursos(){
     app.innerHTML = `${cabecalho("❖", "Diagramas e recursos adicionais")}
       <div class="ferramentas"><div class="in"><a class="btn btn-sec btn-peq" href="#/painel">← Lições</a><span class="esp"></span></div></div>
@@ -512,7 +513,7 @@
         <p class="dica">Diagramas e quadros que acompanham o caderno de estudos. Toque em uma página para ampliar.</p>
         <div class="grade-recursos">${C.recursos.map((r,i)=>`
           <button class="rec-card" data-rec="${i}">
-            <img src="recursos/mini-${r.pagina}.jpg" alt="${esc(r.titulo)}" loading="lazy">
+            <img src="${RDIR}mini-${r.pagina}.jpg" alt="${esc(r.titulo)}" loading="lazy">
             <span class="rec-tit">${esc(r.titulo)}</span><span class="rec-pag">p. ${r.pagina}</span>
           </button>`).join("")}</div>
         ${CREDITO()}
@@ -534,7 +535,7 @@
     const img = $("img", f), area = $(".visor-area", f);
     const mostra = ()=>{
       const r = C.recursos[idx]; zoom = 1;
-      img.src = `recursos/pagina-${r.pagina}.jpg`; img.alt = r.titulo; img.style.width = "100%";
+      img.src = `${RDIR}pagina-${r.pagina}.jpg`; img.alt = r.titulo; img.style.width = "100%";
       $(".visor-tit", f).textContent = r.titulo; $(".visor-pag", f).textContent = `p. ${r.pagina} · ${idx+1} ${window.LANG==="en"?"of":"de"} ${C.recursos.length}`;
       $('[data-a="ant"]', f).disabled = idx===0; $('[data-a="prox"]', f).disabled = idx===C.recursos.length-1;
       area.scrollTo(0,0);
@@ -566,7 +567,7 @@
     return `<section class="bloco-recursos">
       <h3>❖ Diagramas e recursos adicionais</h3>
       ${idx.length ? `<p class="dica">Diagramas do caderno que ajudam a aprofundar esta lição:</p>
-      <div class="rec-links">${idx.map(i=>{ const r=C.recursos[i]; return `<button type="button" class="rec-link" data-recurso="${i}"><img src="recursos/mini-${r.pagina}.jpg" alt="" loading="lazy"><span><b>${esc(r.titulo)}</b><small>p. ${r.pagina}</small></span></button>`; }).join("")}</div>` : ""}
+      <div class="rec-links">${idx.map(i=>{ const r=C.recursos[i]; return `<button type="button" class="rec-link" data-recurso="${i}"><img src="${RDIR}mini-${r.pagina}.jpg" alt="" loading="lazy"><span><b>${esc(r.titulo)}</b><small>p. ${r.pagina}</small></span></button>`; }).join("")}</div>` : ""}
       <a class="btn btn-pri btn-recursos" href="#/recursos">📚 Ver todos os diagramas e recursos adicionais →</a>
     </section>`;
   }
