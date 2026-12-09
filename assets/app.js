@@ -46,7 +46,7 @@
       }
     }
     gravar();
-    const s = $("#status-salvo"); if(s) s.textContent = E.pendentes.length ? "Salvo neste aparelho" : "✓ Respostas salvas";
+    const s = $("#status-salvo"); if(s) s.textContent = E.pendentes.length ? T("Salvo neste aparelho") : T("✓ Respostas salvas");
   }
   // ---------------- Gabarito (respostas sugeridas, liberadas por lição) ----------------
   let carregandoGab = null;
@@ -535,7 +535,7 @@
     const mostra = ()=>{
       const r = C.recursos[idx]; zoom = 1;
       img.src = `recursos/pagina-${r.pagina}.jpg`; img.alt = r.titulo; img.style.width = "100%";
-      $(".visor-tit", f).textContent = r.titulo; $(".visor-pag", f).textContent = `p. ${r.pagina} · ${idx+1} de ${C.recursos.length}`;
+      $(".visor-tit", f).textContent = r.titulo; $(".visor-pag", f).textContent = `p. ${r.pagina} · ${idx+1} ${window.LANG==="en"?"of":"de"} ${C.recursos.length}`;
       $('[data-a="ant"]', f).disabled = idx===0; $('[data-a="prox"]', f).disabled = idx===C.recursos.length-1;
       area.scrollTo(0,0);
     };
@@ -705,8 +705,8 @@
       if(!concl){ cx.innerHTML = `<div class="gab-aviso">✅ As respostas sugeridas desta lição já estão disponíveis. <b>Conclua a lição</b> para conferir suas respostas.</div>`; return; }
       const res = Gabarito.corrigirLicao(n, L, P.respostas, E.gab.itens);
       cx.innerHTML = `<div class="gab-caixa">
-        <div><b>✅ Respostas sugeridas liberadas</b>${res.objetivas ? `<br><span class="gab-placar">Você acertou <b>${res.acertos} de ${res.objetivas}</b> questões objetivas (${res.pct}%).</span>` : ""}</div>
-        <button class="btn ${mostrandoGab?"btn-sec":"btn-pri"}" id="btn-gab">${mostrandoGab?"Ocultar respostas sugeridas":"Ver respostas sugeridas"}</button></div>`;
+        <div><b>${T("✅ Respostas sugeridas liberadas")}</b>${res.objetivas ? `<br><span class="gab-placar">${window.LANG==="en" ? `You got <b>${res.acertos} of ${res.objetivas}</b> objective questions right (${res.pct}%).` : `Você acertou <b>${res.acertos} de ${res.objetivas}</b> questões objetivas (${res.pct}%).`}</span>` : ""}</div>
+        <button class="btn ${mostrandoGab?"btn-sec":"btn-pri"}" id="btn-gab">${T(mostrandoGab?"Ocultar respostas sugeridas":"Ver respostas sugeridas")}</button></div>`;
       $("#btn-gab").onclick = ()=>{ mostrandoGab = !mostrandoGab; aplicarCorrecao(); caixaGabarito(); if(mostrandoGab){ evento("viu_gabarito", n); $("#p"+L.perguntas[0].n).scrollIntoView({behavior:"smooth", block:"start"}); } };
     }
     function aplicarCorrecao(){
@@ -724,15 +724,15 @@
         const div = document.createElement("div");
         div.className = "correcao " + (c.ok===null ? "sugerida" : c.ok ? "ok" : "nao");
         div.innerHTML = c.ok===null
-          ? `<b>💡 Resposta sugerida:</b> ${esc(c.texto)}`
-          : c.ok ? `<b>✓ Correta!</b>` : `<b>✗ Resposta correta:</b> ${esc(c.texto)}`;
-        if(c.obs) div.innerHTML += `<div class="gab-obs">${esc(c.obs)}</div>`;
+          ? `<b>${T("💡 Resposta sugerida:")}</b> ${esc(c.texto)}`
+          : c.ok ? `<b>${T("✓ Correta!")}</b>` : `<b>${T("✗ Resposta correta:")}</b> ${esc(c.texto)}`;
+        if(c.obs && window.LANG!=="en") div.innerHTML += `<div class="gab-obs">${esc(c.obs)}</div>`;
         const alvo = $(".resp", art); alvo.appendChild(div);
       }));
     }
     caixaGabarito();
     carregarGabarito(true).then(()=>{ if(location.hash===`#/licao/${n}`) caixaGabarito(); });
-    $("#status-salvo").textContent = E.pendentes.includes(n) ? "Salvo neste aparelho" : (Object.keys(P.respostas).length ? "✓ Respostas salvas" : "");
+    $("#status-salvo").textContent = E.pendentes.includes(n) ? T("Salvo neste aparelho") : (Object.keys(P.respostas).length ? T("✓ Respostas salvas") : "");
 
     const pergunta = k => L.perguntas.find(q=>q.n===Number(k));
     function marcar(k){
