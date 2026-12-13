@@ -660,7 +660,7 @@ window.CURSO = {
           "partes": [
             {
               "tipo": "lacunas",
-              "texto": "“E não é de admirar, porque o próprio Satanás se transforma em ___ ___. Não é muito, pois, que os seus próprios ___ se transformem em ministros de ___; e o ___ deles será conforme as suas ___.”"
+              "texto": "“E não é de admirar, porque o próprio Satanás se transforma em ___. Não é muito, pois, que os seus próprios ___ se transformem em ministros de ___; e o ___ deles será conforme as suas ___.”"
             }
           ],
           "comentario": [
@@ -1032,7 +1032,7 @@ window.CURSO = {
           "partes": [
             {
               "tipo": "lacunas",
-              "texto": "“Ora, o ___ do iníquo é segundo a eficácia de ___ ___, com todo poder, e sinais, e ___ da mentira”."
+              "texto": "“Ora, o ___ do iníquo é segundo a eficácia de ___, com todo poder, e sinais, e ___ da mentira”."
             }
           ],
           "comentario": [
@@ -2377,7 +2377,7 @@ window.CURSO = {
           "partes": [
             {
               "tipo": "lacunas",
-              "texto": "“[…] e o dragão se deteve em frente da mulher que estava para dar à ___, a fim de lhe ___ o filho quando ___ ___.” “Nasceu-lhe, pois, um ___, que há de reger todas as nações com cetro de ferro. E o Seu Filho foi arrebatado para ___ até ao Seu trono.”"
+              "texto": "“[…] e o dragão se deteve em frente da mulher que estava para dar à ___, a fim de lhe ___ o filho quando ___.” “Nasceu-lhe, pois, um ___, que há de reger todas as nações com cetro de ferro. E o Seu Filho foi arrebatado para ___ até ao Seu trono.”"
             }
           ],
           "comentario": [
@@ -2626,7 +2626,7 @@ window.CURSO = {
           "partes": [
             {
               "tipo": "lacunas",
-              "texto": "“O qual se ___ e se levanta contra tudo que se chama ___ ou é objeto de culto, a ponto de assentar-se no ___ ___ de Deus, ostentando-se como se fosse o ___ Deus.”"
+              "texto": "“O qual se ___ e se levanta contra tudo que se chama ___ ou é objeto de culto, a ponto de assentar-se no ___ de Deus, ostentando-se como se fosse o ___ Deus.”"
             }
           ],
           "comentario": [
@@ -2673,7 +2673,7 @@ window.CURSO = {
           "partes": [
             {
               "tipo": "lacunas",
-              "texto": "“[…] e abriu a boca em ___ contra Deus, para Lhe ___ ___ o nome e difamar o ___, a saber, os que habitam no céu.”"
+              "texto": "“[…] e abriu a boca em ___ contra Deus, para Lhe ___ o nome e difamar o ___, a saber, os que habitam no céu.”"
             }
           ],
           "comentario": [

@@ -18,6 +18,37 @@
   let E = carregar();
   function carregar(){ try{ return JSON.parse(localStorage.getItem(ESTADO_KEY)) || {aluno:null, progresso:{}, pendentes:[]}; }catch(e){ return {aluno:null, progresso:{}, pendentes:[]}; } }
   function gravar(){ try{ localStorage.setItem(ESTADO_KEY, JSON.stringify(E)); }catch(e){} }
+
+  // Lacunas que eram duas e viraram uma só (a resposta é uma expressão só, ex.: "anjo de luz").
+  // [lição, pergunta, posição da primeira das duas lacunas antigas]
+  const LACUNAS_UNIDAS = [[4,8,0],[6,8,1],[14,3,2],[16,1,2],[16,4,1]];
+  // respostas em português para essas perguntas (valem mesmo que a planilha ainda tenha as antigas)
+  const GAB_PT_AJUSTE = {
+    "L04-P08":"anjo de luz; ministros; justiça; fim; obras",
+    "L06-P08":"aparecimento; Satanás; prodígios",
+    "L14-P03":"luz; devorar; nascesse / ela nascesse; filho varão; Deus",
+    "L16-P01":"opõe; Deus; santuário; próprio",
+    "L16-P04":"blasfêmias; difamar; tabernáculo / santuário"
+  };
+  (function migrarLacunas(){
+    if(!E || E.migLacunas1) return;
+    try{
+      LACUNAS_UNIDAS.forEach(([n,qn,pos])=>{
+        const P = E.progresso && E.progresso[n]; if(!P || !P.respostas) return;
+        const q = (C.licoes[n]||{}).perguntas && C.licoes[n].perguntas.find(x=>x.n===qn); if(!q) return;
+        q.partes.forEach((pt,i)=>{
+          if(pt.tipo!=="lacunas") return;
+          const k = `${qn}_${i}`, v = P.respostas[k];
+          const novas = (pt.texto.match(/___/g)||[]).length;
+          if(Array.isArray(v) && v.length===novas+1){
+            const junta = [v[pos], v[pos+1]].map(x=>String(x||"").trim()).filter(Boolean).join(" ");
+            v.splice(pos, 2, junta);
+          }
+        });
+      });
+    }catch(_){}
+    E.migLacunas1 = true; gravar();
+  })();
   function prog(n){ if(!E.progresso[n]) E.progresso[n] = {respostas:{}, concluida:false}; return E.progresso[n]; }
   // migra respostas do formato antigo ("1") para o novo ("1_0")
   Object.values(E.progresso||{}).forEach(p=>{ const r=p.respostas||{}; Object.keys(r).forEach(k=>{ if(!k.includes("_")){ r[k+"_0"]=r[k]; delete r[k]; } }); });
@@ -57,6 +88,7 @@
       if(r && r.ok){
         const itens = r.itens||{};
         // em inglês, as palavras das lacunas vêm do texto da KJV
+        if(window.LANG!=="en") Object.keys(GAB_PT_AJUSTE).forEach(c=>{ if(itens[c]) itens[c] = Object.assign({}, itens[c], {resposta: GAB_PT_AJUSTE[c]}); });
         if(window.LANG==="en" && window.GABARITO_EN) Object.keys(itens).forEach(c=>{ if(window.GABARITO_EN[c]) itens[c] = Object.assign({}, itens[c], {resposta: window.GABARITO_EN[c]}); });
         E.gab = {liberadas:r.liberadas||[], itens, quando:Date.now(), lang:window.LANG}; gravar();
       }
