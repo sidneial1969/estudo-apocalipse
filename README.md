@@ -8,4 +8,4 @@ Site do estudo bíblico online, com cadastro de alunos, leitura em áudio, passa
 - **Texto das lições:** `data/licoes.js`
 - **Código da planilha (Google Apps Script):** `apps-script/Code.gs`
 
-Conteúdo extraído do estudo bíblico “Apocalipse: Revelações de Esperança”, © 2018 Casa Publicadora Brasileira — [www.cpb.com.br](https://www.cpb.com.br).
+Estudo baseado no estudo bíblico “Apocalipse: Revelações de Esperança”, © 2018 Casa Publicadora Brasileira — [www.cpb.com.br](https://www.cpb.com.br).

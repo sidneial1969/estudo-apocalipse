@@ -174,7 +174,7 @@
     [/^Bem-vindo de volta! Seu telefone cadastrado é (.+)\.$/, "Welcome back! Your registered phone is $1."],
     [/^Desenvolvimento: (.+) · Versão (.+) · (.+)$/, (m,a,b,c)=>`Developed by ${a} · Version ${b} · ${mesEN(c)}`],
     [/^Lei nº 13\.709\/2018 — Lei Geral de Proteção de Dados \(LGPD\) · versão (.+)$/, "Brazil’s Law No. 13,709/2018 — General Data Protection Law (LGPD) · version $1"],
-    [/^Conteúdo extraído do estudo bíblico .*$/, ()=>(window.CURSO&&CURSO.credito)||""],
+    [/^(Conteúdo extraído|Estudo baseado no) estudo bíblico .*$/, ()=>(window.CURSO&&CURSO.credito)||""],
     [/^Telefone de (.+): o número deve ter (.+) dígitos \(sem o código \+(\d+)\)\.$/, (m,p,d,c)=>`${T(p)} phone: the number must have ${d.replace(" a "," to ")} digits (without the code +${c}).`],
     [/^([\u{1F1E6}-\u{1F1FF}]{2}|🌐) (.+?)( \(\+\d+\))?$/u, (m,f,n,c)=>`${f} ${D[n]||n}${c||""}`]
   ];

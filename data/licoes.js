@@ -1,5 +1,5 @@
 /*
- * Conteúdo transcrito do estudo bíblico "Apocalipse: Revelações de Esperança"
+ * Estudo baseado no estudo bíblico "Apocalipse: Revelações de Esperança"
  * © 2018 Casa Publicadora Brasileira — www.cpb.com.br
  * O texto é reproduzido sem alterações; apenas a diagramação foi adaptada.
  *
@@ -12,7 +12,7 @@
  */
 window.CURSO = {
   titulo: "Apocalipse: Revelações de Esperança",
-  credito: "Conteúdo extraído do estudo bíblico “Apocalipse: Revelações de Esperança”, © 2018 Casa Publicadora Brasileira. Material original disponível em",
+  credito: "Estudo baseado no estudo bíblico “Apocalipse: Revelações de Esperança”, © 2018 Casa Publicadora Brasileira. Material original disponível em",
   creditoUrl: "https://www.cpb.com.br",
   totalLicoes: 21,
 
@@ -610,7 +610,7 @@ window.CURSO = {
         {
           "n": 5,
           "pergunta": "Como Satanás introduziu a rebelião na Terra?",
-          "ref": "Gênesis 3:4",
+          "ref": "Gênesis 2:16, 17; 3:4",
           "partes": [
             {
               "tipo": "opcoes",
