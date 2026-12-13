@@ -6,6 +6,7 @@ Uso no Terminal do Mac:
   python3 gerar_audios.py --licao 1     -> só a Lição 1 (teste)
   python3 gerar_audios.py --tudo        -> apresentação + as 21 lições
   python3 gerar_audios.py --licao 3 5   -> lições escolhidas
+  python3 gerar_audios.py --trecho L04-P05-a   -> refaz só os trechos indicados (grava por cima do antigo)
 
 A chave da API é pedida na hora (não aparece na tela) e não fica gravada em lugar nenhum.
 Os arquivos vão para a pasta "audios-apocalipse" na Mesa (Desktop).
@@ -93,24 +94,34 @@ def main():
     ap.add_argument("--licao", type=int, nargs="+", help="número(s) da lição")
     ap.add_argument("--tudo", action="store_true", help="apresentação + todas as lições")
     ap.add_argument("--apresentacao", action="store_true")
+    ap.add_argument("--trecho", nargs="+", help="código(s) do trecho, ex.: L04-P05-a (refaz mesmo que já exista)")
     a = ap.parse_args()
-    if not (a.licao or a.tudo or a.apresentacao):
+    if not (a.licao or a.tudo or a.apresentacao or a.trecho):
         ap.print_help(); sys.exit("\nExemplo de teste:  python3 gerar_audios.py --licao 1")
 
     print("📥 Baixando o roteiro do estudo…")
     r = subprocess.run(["curl", "-sSfL", ROTEIRO_URL], capture_output=True)
     if r.returncode: sys.exit("❌ Não consegui baixar o roteiro. Confira a internet.")
     roteiro = json.loads(r.stdout.decode("utf-8"))
-    sel = [t for t in roteiro if a.tudo or (a.licao and t["licao"] in a.licao) or (a.apresentacao and t["licao"] == 0)]
+    sel = [t for t in roteiro if a.tudo or (a.licao and t["licao"] in a.licao) or (a.apresentacao and t["licao"] == 0)
+           or (a.trecho and t["id"] in a.trecho)]
+    if a.trecho:
+        nao = [c for c in a.trecho if c not in {t["id"] for t in roteiro}]
+        if nao: sys.exit(f"❌ Trecho não encontrado no roteiro: {', '.join(nao)}")
+        for t in sel: print(f"   {t['id']}: {t['texto']}")
 
     os.makedirs(PASTA, exist_ok=True)
+    if a.trecho:   # refazer: apaga a versão antiga desses trechos
+        for t in sel:
+            arq = os.path.join(PASTA, t["id"] + ".mp3")
+            if os.path.exists(arq): os.replace(arq, arq + ".antigo")
     faltam = [t for t in sel if not os.path.exists(os.path.join(PASTA, t["id"] + ".mp3"))]
     chars = sum(len(t["texto"]) for t in faltam)
     print(f"\n🎙️  {len(sel)} trechos escolhidos · {len(sel)-len(faltam)} já prontos · {len(faltam)} a gerar")
     print(f"   Vai gastar cerca de {chars:,} créditos.".replace(",", "."))
     print(f"   Modo {MODO}: {VOZ_1} e {VOZ_2}.  Pasta: {PASTA}")
     if not faltam:
-        print("\n✅ Nada a gerar."); empacotar(sel); return
+        print("\n✅ Nada a gerar."); empacotar(sel, "trechos-refeitos" if a.trecho else None); return
 
     chave = os.environ.get("ELEVEN_API_KEY") or getpass.getpass("\n🔑 Cole a chave da API do ElevenLabs e tecle Enter (ela não aparece na tela): ").strip()
     ids = listar_vozes(chave)
@@ -125,11 +136,18 @@ def main():
         print(f"[{k}/{len(faltam)}] {t['id']}  ({voz})")
         gerar(t, ids[voz], os.path.join(PASTA, t["id"] + ".mp3"), chave, ant, seg)
     print("\n✅ Terminado!")
-    empacotar(sel)
+    empacotar(sel, "trechos-refeitos" if a.trecho else None)
 
-def empacotar(sel):
+def empacotar(sel, nome_unico=None):
     """Junta os MP3 em um .zip por lição, na pasta 'para-enviar', prontos para mandar ao Claude."""
     saida = os.path.join(PASTA, "para-enviar"); os.makedirs(saida, exist_ok=True)
+    if nome_unico:
+        with zipfile.ZipFile(os.path.join(saida, nome_unico + ".zip"), "w", zipfile.ZIP_STORED) as z:
+            for t in sel:
+                arq = os.path.join(PASTA, t["id"] + ".mp3")
+                if os.path.exists(arq): z.write(arq, os.path.basename(arq))
+        print(f"📦 Pronto para enviar: {os.path.join(saida, nome_unico + '.zip')}")
+        subprocess.run(["open", saida]); return
     grupos = {}
     for t in sel:
         arq = os.path.join(PASTA, t["id"] + ".mp3")
