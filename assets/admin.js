@@ -3,6 +3,26 @@
   const $ = (s,el=document)=>el.querySelector(s), $$=(s,el=document)=>Array.from(el.querySelectorAll(s));
   const app = $("#app");
   const DIA = 864e5;
+  // "Lição atual" e "Concluídas" calculadas pelas respostas gravadas (não por lições só abertas para olhar):
+  // lição atual = a lição não concluída com respostas mais recentes; se não houver, a próxima depois das concluídas.
+  function recalcularProgresso(D){
+    const por = {};
+    (D.respostas||[]).forEach(r=>{ (por[r.id_aluno] = por[r.id_aluno] || []).push(r); });
+    (D.alunos||[]).forEach(a=>{
+      const rs = por[a.id] || [];
+      const concl = new Set(rs.filter(r=>r.concluida==="SIM").map(r=>Number(r.licao)));
+      let atual = 0, quando = "";
+      rs.forEach(r=>{
+        const n = Number(r.licao); if(concl.has(n)) return;
+        let tem = false; try{ const d = JSON.parse(r.dados||"{}"); tem = Object.keys(d.respostas||{}).length>0; }catch(_){}
+        if(tem && String(r.atualizado_em||"") >= quando){ quando = String(r.atualizado_em||""); atual = n; }
+      });
+      if(!atual && concl.size){ for(let n=1; n<=C.totalLicoes; n++){ if(!concl.has(n)){ atual = n; break; } } }
+      a.licoes_concluidas = concl.size;
+      a.licao_atual = atual || "";
+    });
+  }
+  const VERSAO_ADM = ((document.currentScript && document.currentScript.src.match(/[?&]v=(\d+)/)) || [])[1] || "";
   let D = null, senha = sessionStorage.getItem("apoc_admin") || "";
   const F = {periodo:"30", cidade:"", turma:"", busca:"", ordem:"ultimo_acesso", desc:true};
 
@@ -39,7 +59,7 @@
     const r = await API.chamar("admin", {senha});
     if(!r.ok){ sessionStorage.removeItem("apoc_admin"); return telaLogin(r.erro); }
     sessionStorage.setItem("apoc_admin", senha);
-    D = r; $("#btn-atualizar").classList.remove("oculto"); $("#btn-sair").classList.remove("oculto"); $("#btn-cert").classList.remove("oculto");
+    D = r; recalcularProgresso(D); $("#btn-atualizar").classList.remove("oculto"); $("#btn-sair").classList.remove("oculto"); $("#btn-cert").classList.remove("oculto");
     render();
   }
   $("#btn-atualizar").onclick = carregar;
@@ -208,7 +228,7 @@
             return `<tr><td>${esc(a.nome)}</td><td>${esc(a.email)}</td><td>${wa(a)}</td><td>${esc(cidadeDe(a))}</td><td>${esc(a.turma||a.igreja||"—")}</td><td>${fmt(a.data_cadastro)}</td><td>${a.licao_atual||"—"}</td><td>${a.licoes_concluidas||0}/${C.totalLicoes}</td><td>${fmt(a.ultimo_acesso)}</td><td>${mediaPct(porAluno[a.id])!==null ? mediaPct(porAluno[a.id])+"%" : "—"}</td><td>${a.aceite_lgpd==="ANONIMIZADO"?`<span class="pill">Anonimizado</span>`:Number(a.licoes_concluidas)>=C.totalLicoes?`<span class="pill ativo">Concluiu</span>`:st}</td><td><button class="btn-lgpd" data-remover="${esc(a.id)}" title="Excluir ou anonimizar">🗑</button></td></tr>`;}).join("")||`<tr><td colspan=12>Nenhum aluno</td></tr>`}
         </table></div>
       </div>
-      <p class="credito">A planilha do Google tem todos os dados completos (abas Alunos, Respostas e Acessos).</p>${window.CONFIG && CONFIG.DESENVOLVEDOR ? `<p class="assinatura-site">Desenvolvimento: ${esc(CONFIG.DESENVOLVEDOR)} · Versão ${esc(CONFIG.VERSAO_SITE||"1.0")}${CONFIG.DATA_VERSAO?` · ${esc(CONFIG.DATA_VERSAO)}`:""}</p>` : ""}`;
+      <p class="credito">A planilha do Google tem todos os dados completos (abas Alunos, Respostas e Acessos).</p>${window.CONFIG && CONFIG.DESENVOLVEDOR ? `<p class="assinatura-site">Desenvolvimento: ${esc(CONFIG.DESENVOLVEDOR)} · Versão ${esc(CONFIG.VERSAO_SITE||"1.0")}${VERSAO_ADM?"."+VERSAO_ADM.slice(2,8):""}${VERSAO_ADM?" · atualizada em "+new Date(+VERSAO_ADM.slice(0,4),+VERSAO_ADM.slice(4,6)-1,+VERSAO_ADM.slice(6,8)).toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"}):""}</p>` : ""}`;
 
     $("#f-per").value = F.periodo;
     $("#f-per").onchange = e=>{ F.periodo=e.target.value; render(); };

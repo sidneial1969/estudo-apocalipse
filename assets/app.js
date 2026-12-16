@@ -58,6 +58,7 @@
 
   let timerSalvar = null;
   function salvarDepois(n){
+    if(E.progresso[n]) E.progresso[n].atualizado = Date.now();
     gravar();
     if(!E.pendentes.includes(n)) E.pendentes.push(n);
     clearTimeout(timerSalvar);
@@ -512,17 +513,60 @@
   }
   function entrarCom(r){
     E.aluno = r.aluno;
-    // junta o que já está neste aparelho com o que veio da planilha (mantém o mais completo)
-    Object.entries(r.progresso||{}).forEach(([n,p])=>{
-      const loc = E.progresso[n];
-      if(!loc || (p.concluida && !loc.concluida) || Object.keys(p.respostas||{}).length > Object.keys(loc.respostas||{}).length) E.progresso[n] = p;
-    });
-    gravar(); evento("entrou");
+    juntarProgresso(r.progresso);
+    gravar(); evento("entrou"); if(E.pendentes.length) enviarPendentes();
     location.hash = "#/painel";
+  }
+
+  // ---------------- Sincronização entre aparelhos ----------------
+  // Junta o progresso deste aparelho com o da planilha: nenhuma resposta se perde; quando a mesma resposta
+  // existe nos dois, vale a mais recente. Se o resultado tiver algo que a planilha não tem, envia de volta.
+  function juntarProgresso(remoto){
+    let mudou = false;
+    Object.entries(remoto||{}).forEach(([n,p])=>{
+      if(!p || typeof p!=="object") return;
+      n = Number(n);
+      const loc = E.progresso[n];
+      if(!loc){ E.progresso[n] = p; mudou = true; return; }
+      const tl = Number(loc.atualizado)||0, tr = Number(p.atualizado)||0;
+      const novoMais = tr > tl ? p : loc, velho = novoMais===p ? loc : p;
+      const resp = Object.assign({}, velho.respostas||{}, novoMais.respostas||{});
+      const junto = Object.assign({}, velho, novoMais, {respostas:resp, concluida: !!(loc.concluida || p.concluida), atualizado: Math.max(tl,tr)||undefined});
+      const antes = JSON.stringify(loc);
+      E.progresso[n] = junto;
+      if(JSON.stringify(junto)!==antes) mudou = true;
+      // a planilha está desatualizada em relação ao que juntamos? manda de novo
+      if(JSON.stringify(junto.respostas)!==JSON.stringify(p.respostas||{}) || !!junto.concluida!==!!p.concluida){
+        if(!E.pendentes.includes(n)) E.pendentes.push(n);
+      }
+    });
+    // lições que só este aparelho tem também vão para a planilha
+    Object.keys(E.progresso).forEach(k=>{ const n=Number(k); if(!(remoto||{})[n] && !(remoto||{})[k] && Object.keys(E.progresso[n].respostas||{}).length && !E.pendentes.includes(n)) E.pendentes.push(n); });
+    return mudou;
+  }
+  let ultimaSinc = 0, sincronizando = false;
+  async function sincronizar(forcar){
+    if(!E.aluno) return;
+    if(sincronizando || (!forcar && Date.now()-ultimaSinc < 20000)) return;
+    sincronizando = true; ultimaSinc = Date.now();
+    try{
+      if(E.pendentes.length) await enviarPendentes();
+      const r = await API.chamar("entrar", {email:E.aluno.email, telefone:E.aluno.telefone});
+      if(r && r.ok){
+        const mudou = juntarProgresso(r.progresso);
+        gravar();
+        if(E.pendentes.length) enviarPendentes();
+        const h = location.hash||"", ativo = document.activeElement;
+        const digitando = ativo && /INPUT|TEXTAREA|SELECT/.test(ativo.tagName);
+        if(mudou && (/^#\/painel/.test(h) || (/^#\/licao\//.test(h) && !digitando))){ const y = scrollY; rota(); scrollTo(0, y); }
+      }
+    }catch(_){}
+    sincronizando = false;
   }
 
   // ---------------- Painel ----------------
   function telaPainel(){
+    setTimeout(()=>sincronizar(), 50);
     const feitas = Object.values(E.progresso).filter(p=>p.concluida).length;
     const pct = Math.round(feitas/C.totalLicoes*100);
     app.innerHTML = `<div class="container">
@@ -1311,9 +1355,10 @@
   }
   setTimeout(verificarAtualizacao, 2500);
   setInterval(verificarAtualizacao, 10*60*1000);
-  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") verificarAtualizacao(); });
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ verificarAtualizacao(); sincronizar(); } });
   if(API.modoDemo) $("#aviso-demo").classList.remove("oculto");
   if(E.aluno && E.pendentes.length) enviarPendentes();
   if(E.aluno) carregarGabarito();
+  if(E.aluno) setTimeout(()=>sincronizar(true), 800);
   rota();
 })();
