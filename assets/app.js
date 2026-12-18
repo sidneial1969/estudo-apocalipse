@@ -57,7 +57,13 @@
   if(params.get("turma")) { E.turma = params.get("turma"); gravar(); }
 
   let timerSalvar = null;
-  function salvarDepois(n){
+  function salvarDepois(n, ref){
+    // se a tela tem um objeto diferente do que está no estado, junta as respostas dela no estado (nada se perde)
+    if(ref){
+      const cur = E.progresso[n];
+      if(!cur) E.progresso[n] = ref;
+      else if(cur !== ref){ cur.respostas = Object.assign(cur.respostas||{}, ref.respostas||{}); if(ref.concluida) cur.concluida = true; }
+    }
     if(E.progresso[n]) E.progresso[n].atualizado = Date.now();
     gravar();
     if(!E.pendentes.includes(n)) E.pendentes.push(n);
@@ -529,12 +535,14 @@
       const loc = E.progresso[n];
       if(!loc){ E.progresso[n] = p; mudou = true; return; }
       const tl = Number(loc.atualizado)||0, tr = Number(p.atualizado)||0;
-      const novoMais = tr > tl ? p : loc, velho = novoMais===p ? loc : p;
-      const resp = Object.assign({}, velho.respostas||{}, novoMais.respostas||{});
-      const junto = Object.assign({}, velho, novoMais, {respostas:resp, concluida: !!(loc.concluida || p.concluida), atualizado: Math.max(tl,tr)||undefined});
       const antes = JSON.stringify(loc);
-      E.progresso[n] = junto;
-      if(JSON.stringify(junto)!==antes) mudou = true;
+      // junta DENTRO do mesmo objeto (a tela da lição aberta guarda referência a ele; trocar o objeto perdia respostas)
+      if(!loc.respostas) loc.respostas = {};
+      Object.entries(p.respostas||{}).forEach(([k,v])=>{ if(!(k in loc.respostas) || tr > tl) loc.respostas[k] = v; });
+      if(p.concluida) loc.concluida = true;
+      if(tr > tl) loc.atualizado = tr;
+      const junto = loc;
+      if(JSON.stringify(loc)!==antes) mudou = true;
       // a planilha está desatualizada em relação ao que juntamos? manda de novo
       if(JSON.stringify(junto.respostas)!==JSON.stringify(p.respostas||{}) || !!junto.concluida!==!!p.concluida){
         if(!E.pendentes.includes(n)) E.pendentes.push(n);
@@ -858,7 +866,7 @@
       if(pt.tipo==="lacunas"){ const a = P.respostas[ch]||[]; a[Number(t.dataset.i)] = t.value; P.respostas[ch]=a; t.style.width = Math.max(9, t.value.length*0.62+2)+"em"; }
       if(pt.tipo==="opcoes"){ P.respostas[ch] = $$(`input[data-q="${k}"][data-p="${i}"]:checked`).map(x=>Number(x.dataset.i)); marcar(k); }
       if(pt.tipo==="relacionar"){ const r = P.respostas[ch]||{}; if(t.value) r[t.dataset.i]=t.value; else delete r[t.dataset.i]; P.respostas[ch]=r; marcar(k); }
-      salvarDepois(n);
+      salvarDepois(n, P);
     });
     main.addEventListener("change", e=>{ const k=e.target.dataset.q; if(k){ marcar(k); if(mostrandoGab){ aplicarCorrecao(); caixaGabarito(); } } });
     $$(".vf button").forEach(b=>b.onclick = ()=>{
@@ -866,7 +874,7 @@
       r[i] = r[i]===b.dataset.v ? undefined : b.dataset.v; if(!r[i]) delete r[i];
       P.respostas[ch]=r;
       $$(`.vf button[data-q="${k}"][data-p="${b.dataset.p}"][data-i="${i}"]`).forEach(x=>x.classList.toggle("on", x.dataset.v===r[i]));
-      marcar(k); salvarDepois(n);
+      marcar(k); salvarDepois(n, P);
     });
     $$("textarea").forEach(autoAltura);
     $$(".lacuna").forEach(t=>{ if(t.value) t.style.width = Math.max(9, t.value.length*0.62+2)+"em"; });
@@ -879,7 +887,7 @@
         P.compromisso = {aceito:ok, assinatura:$("#comp-ass").value, data: ok ? (P.compromisso&&P.compromisso.data || hoje()) : ""};
         if(ok && !$("#comp-ass").value){ $("#comp-ass").value = E.aluno.nome; P.compromisso.assinatura = E.aluno.nome; }
         $("#comp-data").textContent = P.compromisso.data || "___/___/_____";
-        salvarDepois(n);
+        salvarDepois(n, P);
       };
       $("#comp-ok").onchange = atualizaComp; $("#comp-ass").oninput = atualizaComp;
     }
@@ -908,7 +916,7 @@
       const faltam = L.perguntas.filter(q=>!respondida(q, P.respostas)).length;
       const fim = ()=>{
         P.concluida = true; P.dataConclusao = new Date().toISOString();
-        salvarDepois(n); evento("concluiu_licao", n);
+        salvarDepois(n, P); evento("concluiu_licao", n);
         $("#concluir").textContent = "✓ Lição concluída";
         caixaGabarito();
         const m = modal(`<h3>🎉 Lição ${n} concluída!</h3><p>Parabéns por mais um passo no estudo do Apocalipse.</p>
@@ -1355,7 +1363,11 @@
   }
   setTimeout(verificarAtualizacao, 2500);
   setInterval(verificarAtualizacao, 10*60*1000);
-  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ verificarAtualizacao(); sincronizar(); } });
+  document.addEventListener("visibilitychange", ()=>{
+    if(document.visibilityState==="visible"){ verificarAtualizacao(); sincronizar(); }
+    else { if(E.aluno && E.pendentes.length){ clearTimeout(timerSalvar); enviarPendentes(); } }   // saiu do app: envia já
+  });
+  window.addEventListener("pagehide", ()=>{ if(E.aluno && E.pendentes.length) enviarPendentes(); });
   if(API.modoDemo) $("#aviso-demo").classList.remove("oculto");
   if(E.aluno && E.pendentes.length) enviarPendentes();
   if(E.aluno) carregarGabarito();

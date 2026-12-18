@@ -114,7 +114,7 @@
   // ---------- Remoto (Apps Script) ----------
   async function remoto(acao, dados){
     const r = await fetch(window.CONFIG.API_URL, {
-      method:"POST",
+      method:"POST", keepalive: true,   // continua enviando mesmo se a pessoa fechar o app logo em seguida
       headers:{"Content-Type":"text/plain;charset=utf-8"}, // evita "preflight" CORS no Apps Script
       body: JSON.stringify({acao, ...dados})
     });
