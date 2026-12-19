@@ -26,7 +26,6 @@
   .card .x{position:absolute;right:10px;top:10px;padding:4px 10px}
   .nota{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 50px);font-size:11px;opacity:.75;pointer-events:none;text-shadow:0 1px 4px #000}
   .card.aberto ~ .nota{display:none}
-  .carregando{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ouro-cl)}
   .rotulo{position:fixed;transform:translate(-50%,-130%);font-size:12px;background:rgba(15,21,48,.8);border:1px solid rgba(243,212,136,.4);padding:2px 8px;border-radius:999px;white-space:nowrap;pointer-events:none;transition:opacity .2s}
 .card p a.ref{color:var(--ouro-cl);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
   .biblia[hidden]{display:none!important}
@@ -47,7 +46,7 @@
 <script type="importmap">{"imports":{"three":"../assets/vendor/three/three.module.min.js"}}</script>
 </head>
 <body>
-<div class="carregando" id="carregando">…</div>
+<script src="carregando.js"></script>
 <canvas id="cena"></canvas>
 <div class="topo"><h1 id="titulo"></h1><button id="b-dentro"></button><button id="b-fechar" aria-label="Fechar">✕</button></div>
 <div class="dica" id="dica"></div>
@@ -61,6 +60,8 @@
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "../assets/vendor/three/OrbitControls.js";
+import { RoundedBoxGeometry } from "../assets/vendor/three/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "../assets/vendor/three/RoomEnvironment.js";
 
 const EN = /[?&]lang=en/.test(location.search) || (()=>{ try{ return localStorage.getItem("apoc_lang")==="en"; }catch(_){ return false; } })();
 document.documentElement.lang = EN ? "en" : "pt-BR";
@@ -153,6 +154,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = .45;
 scene.background = new THREE.Color(0xa9c6e3);
 scene.fog = new THREE.Fog(0xa9c6e3, 160, 420);
 
@@ -194,7 +196,7 @@ function tecido(w, h, comQuerubins){
 }
 
 function caixa(w,h,d,mat,x,y,z, nome){
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.position.set(x,y,z);
+  const r = Math.min(w,h,d)*.12; const m = new THREE.Mesh(r>0.01 ? new RoundedBoxGeometry(w,h,d,3,r) : new THREE.BoxGeometry(w,h,d), mat); m.position.set(x,y,z);
   m.castShadow = m.receiveShadow = true; if(nome) m.userData.item = nome; return m;
 }
 const grupos = {}; // item -> Group (para destacar e enquadrar)
@@ -271,7 +273,7 @@ gMesa.position.set(-17, 0, -3);
 
 // ---- Candelabro de ouro com sete lâmpadas: à esquerda (sul) (Êx 25:31-37)
 const gCand = grupo("candelabro");
-const haste = new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,2.2,12), ouro); haste.position.y = 1.4; gCand.add(haste);
+const haste = new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,2.2,24), ouro); haste.position.y = 1.4; gCand.add(haste);
 const base = new THREE.Mesh(new THREE.CylinderGeometry(.25,.45,.35,16), ouro); base.position.y = .18; gCand.add(base);
 const chamaM = new THREE.MeshBasicMaterial({color:0xffd27a});
 const chamas = [];
@@ -279,7 +281,7 @@ for(let k=-3;k<=3;k++){
   const x = k*.33; let topo = 2.55;
   if(k!==0){
     const r = Math.abs(k)*.33;
-    const arco = new THREE.Mesh(new THREE.TorusGeometry(r, .045, 8, 24, Math.PI), ouro); arco.rotation.z = Math.PI; arco.position.set(0, topo, 0);
+    const arco = new THREE.Mesh(new THREE.TorusGeometry(r, .045, 12, 40, Math.PI), ouro); arco.rotation.z = Math.PI; arco.position.set(0, topo, 0);
     if(k>0) gCand.add(arco);
   }
   const copo = new THREE.Mesh(new THREE.CylinderGeometry(.09,.05,.14,10), ouro); copo.position.set(x, topo, 0); gCand.add(copo);
@@ -436,7 +438,9 @@ function tamanho(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h
 addEventListener("resize", tamanho); tamanho();
 camera.position.copy(ajusta(VISTAS.geral.pos, VISTAS.geral.alvo)); controls.target.set(...VISTAS.geral.alvo);
 const relogio = new THREE.Clock();
+let nq = 0;
 function quadro(t){
+  if(++nq === 3){ const c = document.getElementById("carregando"); if(c){ c.style.opacity = 0; setTimeout(()=>c.remove(), 500); } }
   const dt = relogio.getDelta(), s = relogio.elapsedTime;
   if(anim) anim(t);
   controls.update();
@@ -449,7 +453,6 @@ function quadro(t){
   atualizarRotulos();
   requestAnimationFrame(quadro);
 }
-document.getElementById("carregando").remove();
 requestAnimationFrame(quadro);
 </script>
 </body>

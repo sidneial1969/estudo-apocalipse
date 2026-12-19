@@ -3,6 +3,7 @@
 import * as THREE from "../assets/vendor/three/three.module.min.js";
 import { OrbitControls } from "../assets/vendor/three/OrbitControls.js";
 import { RoomEnvironment } from "../assets/vendor/three/RoomEnvironment.js";
+import { RoundedBoxGeometry } from "../assets/vendor/three/RoundedBoxGeometry.js";
 export { THREE };
 
 export const EN = /[?&]lang=en/.test(location.search) || (()=>{ try{ return localStorage.getItem("apoc_lang")==="en"; }catch(_){ return false; } })();
@@ -49,6 +50,9 @@ button.on{background:var(--ouro);color:#1b1b1b;border-color:var(--ouro)}
 .card p a.ref{color:var(--ouro-cl);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 .card .x{position:absolute;right:10px;top:10px;padding:4px 10px}
 .rotulo{position:fixed;transform:translate(-50%,-130%);font-size:12px;background:rgba(15,21,48,.8);border:1px solid rgba(243,212,136,.4);padding:2px 8px;border-radius:999px;white-space:nowrap;pointer-events:none;transition:opacity .2s;z-index:2}
+.carregando{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#0f1530;color:var(--ouro-cl);font-size:16px;transition:opacity .5s}
+.carregando .roda{width:44px;height:44px;border-radius:50%;border:4px solid rgba(243,212,136,.25);border-top-color:var(--ouro-cl);animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
 .biblia[hidden]{display:none!important}
 .biblia{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;touch-action:none}
 .biblia .caixa{position:relative;background:#f8f3e6;color:#2a2418;width:100%;max-width:560px;max-height:78vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 18px calc(env(safe-area-inset-bottom) + 16px);touch-action:pan-y;-webkit-user-select:text;user-select:text;font-family:Georgia,"Times New Roman",serif}
@@ -66,6 +70,7 @@ export function iniciar(cfg){
   document.title = T.titulo;
   const st = document.createElement("style"); st.textContent = CSS + (cfg.css||""); document.head.appendChild(st);
   document.body.insertAdjacentHTML("beforeend", `
+    ${document.getElementById("carregando") ? "" : `<div class="carregando" id="carregando"><div class="roda"></div><div>${EN ? "Loading… please wait" : "Carregando… aguarde"}</div></div>`}
     <canvas id="cena"></canvas>
     <div class="topo"><h1>✦ ${esc(T.titulo)}</h1>${cfg.botaoExtra ? `<button id="b-extra"></button>` : ""}<button id="b-fechar" aria-label="Fechar">✕</button></div>
     <div class="nota">${esc(T.nota)}</div><div class="dica" id="dica">${esc(T.dica)}</div>
@@ -93,7 +98,8 @@ export function iniciar(cfg){
   const M = (c, o={}) => new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:.7, metalness:0}, o));
   const grupos = {};
   const grupo = nome => { const g = new THREE.Group(); g.userData.item = nome; grupos[nome] = g; scene.add(g); return g; };
-  const caixa = (w,h,d,mat,x=0,y=0,z=0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.position.set(x,y,z); m.castShadow = m.receiveShadow = true; return m; };
+  // caixas com cantos levemente arredondados (menos "quadrado"); r = raio do canto
+  const caixa = (w,h,d,mat,x=0,y=0,z=0,r) => { r = r ?? Math.min(w,h,d)*.12; const m = new THREE.Mesh(r>0.001 ? new RoundedBoxGeometry(w,h,d,3,r) : new THREE.BoxGeometry(w,h,d), mat); m.position.set(x,y,z); m.castShadow = m.receiveShadow = true; return m; };
   const ctx = {THREE, scene, camera, renderer, controls, M, grupo, grupos, caixa, EN, T};
   const api = cfg.montar(ctx) || {};
 
@@ -205,7 +211,9 @@ export function iniciar(cfg){
   const v0 = cfg.vistas[cfg.inicial || Object.keys(cfg.vistas)[0]];
   camera.position.copy(ajusta(v0.pos, v0.alvo, v0.perto)); controls.target.set(...v0.alvo);
   const relogio = new THREE.Clock();
+  let quadros = 0;
   function quadro(t){
+    if(++quadros === 3){ const c = $("carregando"); c.style.opacity = 0; setTimeout(()=>c.remove(), 500); }
     const dt = relogio.getDelta(), s = relogio.elapsedTime;
     if(anim) anim(t);
     controls.update();

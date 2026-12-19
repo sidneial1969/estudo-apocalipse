@@ -7,6 +7,7 @@
 <script src="nova-jerusalem-biblia.js"></script>
 </head>
 <body>
+<script src="carregando.js"></script>
 <script type="module">
 import { iniciar, THREE } from "./motor.js";
 
@@ -94,8 +95,8 @@ iniciar({
     for(let i=0;i<16;i++){ const a = i/16*Math.PI*2 + .2, r = 150 + (i%3)*45; const m = new THREE.Mesh(new THREE.SphereGeometry(30 + (i%4)*12, 24, 12), morroM); m.scale.y = .32; m.position.set(Math.cos(a)*r, -4, Math.sin(a)*r); m.receiveShadow = true; scene.add(m); }
     const troncoM = M(0x7a5230), copaM = M(0x4f9a3c, {roughness:.9});
     for(let i=0;i<46;i++){ const a = i*2.39, r = 48 + (i*7)%70; const x = Math.cos(a)*r, z = Math.sin(a)*r; if(Math.abs(x)<S+8 && Math.abs(z)<S+8) continue;
-      const t = new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3,8), troncoM); t.position.set(x,1.5,z); t.castShadow = true; scene.add(t);
-      const c = new THREE.Mesh(new THREE.SphereGeometry(2.2 + (i%3)*.5, 14, 10), copaM); c.position.set(x, 4.2, z); c.castShadow = true; scene.add(c); }
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3,16), troncoM); t.position.set(x,1.5,z); t.castShadow = true; scene.add(t);
+      const c = new THREE.Mesh(new THREE.SphereGeometry(2.2 + (i%3)*.5, 24, 16), copaM); c.position.set(x, 4.2, z); c.castShadow = true; scene.add(c); }
 
     // cidade (grupo geral, para o cartão "A cidade santa")
     const gCidade = grupo("cidade");
@@ -122,7 +123,7 @@ iniciar({
       if(gx === 0) continue;                               // avenida de norte a sul, até o trono
       const h = 2.5 + ((gx*7+gz*13+40)%5)*1.1;
       const c = caixa(4.2, h, 4.2, casaM, x, HF + .2 + h/2, z); gPraca.add(c);
-      const tp = new THREE.Mesh(new THREE.ConeGeometry(3.1, 1.6, 4), casaM); tp.rotation.y = Math.PI/4; tp.position.set(x, HF+.2+h+.8, z); gPraca.add(tp);
+      const tp = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.6, 4), casaM); tp.rotation.y = Math.PI/4; tp.position.set(x, HF+.2+h+.8, z); gPraca.add(tp);
     }
 
     // muro de jaspe (Ap 21:18) com 12 portas de pérola, três de cada lado (Ap 21:12, 13, 21)
@@ -178,14 +179,14 @@ iniciar({
     const gArv = grupo("arvore");
     const tronco = M(0x9a6b3c, {roughness:.85});
     for(const s of [-1,1]){
-      const t = new THREE.Mesh(new THREE.CylinderGeometry(.55,.8,6.5,12), tronco); t.position.set(10, HF+3.4, s*3.4); t.rotation.x = -s*.18; t.castShadow = true; gArv.add(t);
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(.55,.8,6.5,24), tronco); t.position.set(10, HF+3.4, s*3.4); t.rotation.x = -s*.18; t.castShadow = true; gArv.add(t);
     }
-    const ramo = new THREE.Mesh(new THREE.TorusGeometry(3.6, .45, 10, 24, Math.PI), tronco); ramo.rotation.y = Math.PI/2; ramo.position.set(10, HF+6.4, 0); gArv.add(ramo);
+    const ramo = new THREE.Mesh(new THREE.TorusGeometry(3.6, .45, 16, 48, Math.PI), tronco); ramo.rotation.y = Math.PI/2; ramo.position.set(10, HF+6.4, 0); gArv.add(ramo);
     const folhaM = M(0x3fa34d, {roughness:.8, emissive:0x1d4d1d, emissiveIntensity:.15});
     const nuvens = [[10,HF+10,0,5.2],[10,HF+9,-3.8,3.8],[10,HF+9,3.8,3.8],[7.5,HF+9.4,0,3.4],[12.5,HF+9.4,0,3.4],[10,HF+11.8,0,3.2]];
-    nuvens.forEach(([x,y,z,r])=>{ const f = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), folhaM); f.position.set(x,y,z); f.castShadow = true; gArv.add(f); folhas.push(f); });
+    nuvens.forEach(([x,y,z,r])=>{ const f = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 4), folhaM); f.position.set(x,y,z); f.castShadow = true; gArv.add(f); folhas.push(f); });
     const cores = [0xe33b3b,0xf28c28,0xf5d23b,0x9bd13a,0x3bb6e3,0x7a4fd1,0xd13b9b,0xffffff,0xff6f61,0xffc04d,0x8a2be2,0x3be3a1];
-    cores.forEach((c,i)=>{ const a = i/12*Math.PI*2; const fr = new THREE.Mesh(new THREE.SphereGeometry(.42, 12, 10), M(c, {roughness:.35, emissive:c, emissiveIntensity:.25})); fr.position.set(10 + Math.cos(a)*3.6, HF+8.2 + Math.sin(i*1.7)*1.1, Math.sin(a)*5.3); gArv.add(fr); });
+    cores.forEach((c,i)=>{ const a = i/12*Math.PI*2; const fr = new THREE.Mesh(new THREE.SphereGeometry(.5, 20, 14), M(c, {roughness:.35, emissive:c, emissiveIntensity:.3})); fr.position.set(10 + Math.cos(a)*4.4, HF+8.6 + Math.sin(i*1.7)*1.2, Math.sin(a)*6.6); gArv.add(fr); });
 
     // tudo pertence à cidade (para o cartão geral)
     // o grupo "cidade" é a caixa que envolve tudo, usado só para enquadrar
