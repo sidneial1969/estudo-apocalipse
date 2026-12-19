@@ -23,6 +23,14 @@
   // [lição, pergunta, posição da primeira das duas lacunas antigas]
   const LACUNAS_UNIDAS = [[4,8,0],[6,8,1],[14,3,2],[16,1,2],[16,4,1]];
   // respostas em português para essas perguntas (valem mesmo que a planilha ainda tenha as antigas)
+  // palavras da Bíblia Livre (a versão da janela do app) aceitas além das da ARA, por lacuna [código, posição, alternativa]
+  const GAB_PT_ALT = [
+    ["L01-P03",3,"Espírito"],["L04-P08",1,"trabalhadores"],["L05-P10",1,"velhas"],["L09-P08",3,"ficar a salvo"],
+    ["L11-P09",3,"preparou"],["L12-P01",2,"castiçais"],["L12-P03",4,"viram"],["L12-P04",0,"evangelizar"],
+    ["L14-P03",3,"filho macho"],["L15-P04",1,"obra"],["L16-P01",2,"templo"],["L16-P04",0,"blasfêmia"],
+    ["L16-P09",2,"ira"],["L18-P08",2,"cima"],["L18-P08",3,"embaixo"],["L20-P03",1,"testa"],
+    ["L20-P03",4,"prostituições"],["L20-P03",0,"prostituta"],["L20-P04",7,"tem o reinado / reina"]
+  ];
   const GAB_PT_AJUSTE = {
     "L04-P08":"anjo de luz; ministros; justiça; fim; obras",
     "L06-P08":"aparecimento; Satanás; prodígios",
@@ -98,7 +106,14 @@
       if(r && r.ok){
         const itens = r.itens||{};
         // em inglês, as palavras das lacunas vêm do texto da KJV
-        if(window.LANG!=="en") Object.keys(GAB_PT_AJUSTE).forEach(c=>{ if(itens[c]) itens[c] = Object.assign({}, itens[c], {resposta: GAB_PT_AJUSTE[c]}); });
+        if(window.LANG!=="en"){
+          Object.keys(GAB_PT_AJUSTE).forEach(c=>{ if(itens[c]) itens[c] = Object.assign({}, itens[c], {resposta: GAB_PT_AJUSTE[c]}); });
+          GAB_PT_ALT.forEach(([c,pos,alt])=>{
+            if(!itens[c]) return;
+            const v = String(itens[c].resposta||"").split(";").map(x=>x.trim());
+            if(pos < v.length && !v[pos].toLowerCase().includes(alt.toLowerCase())){ v[pos] += " / " + alt; itens[c] = Object.assign({}, itens[c], {resposta: v.join("; ")}); }
+          });
+        }
         if(window.LANG==="en" && window.GABARITO_EN) Object.keys(itens).forEach(c=>{ if(window.GABARITO_EN[c]) itens[c] = Object.assign({}, itens[c], {resposta: window.GABARITO_EN[c]}); });
         E.gab = {liberadas:r.liberadas||[], itens, quando:Date.now(), lang:window.LANG}; gravar();
       }
@@ -622,7 +637,9 @@
         ${selVel()}
         <button class="btn btn-pri btn-peq" id="ouvir-tudo">▶ Ouvir</button>
       </div></div>
-      <div class="container"><div class="texto-serif" id="ap">${a.paragrafos.map(p=>`<p>${esc(p)}</p>`).join("")}<p class="assin">${esc(a.assinatura)}</p></div>
+      <div class="container"><div class="texto-serif" id="ap">${a.paragrafos.map(p=>`<p>${esc(p)}</p>`).join("")}<p class="assin">${esc(a.assinatura)}</p>${window.LANG==="en"
+        ? `<div class="nota-dev"><b>Note from the app developer</b><p>In this online edition, the Bible texts that open when you tap a reference come from the <b>King James Version (KJV)</b>. For a better understanding, it is worth comparing each passage with other versions: in every Bible window there is a button “Compare with other versions (KJV, NKJV, NIV)”.</p></div>`
+        : `<div class="nota-dev"><b>Nota do desenvolvedor do aplicativo</b><p>Nesta edição online, os textos bíblicos que abrem ao tocar numa referência são da <b>Bíblia Livre</b>, uma tradução de uso livre. As perguntas e as respostas sugeridas do estudo, porém, seguem a <b>Almeida Revista e Atualizada (ARA)</b>. Para melhor compreensão, e para completar as lacunas com mais precisão, compare sempre a passagem com a ARA: ao tocar na referência bíblica de cada pergunta, a janela que se abre traz o botão “📖 Ler esta passagem na ARA”.</p></div>`}</div>
       <p style="text-align:center"><a class="btn btn-pri" href="#/licao/1">Começar a Lição 1 →</a></p>${CREDITO()}</div>`;
     ligarVelocidade();
     $("#ouvir-tudo").onclick = ()=> Leitor.alternar(Roteiro.apresentacao(C).map(t=>({id:t.id, el:$(t.alvo), texto:t.texto})), $("#ouvir-tudo"));
@@ -830,7 +847,7 @@
       if(!concl){ cx.innerHTML = `<div class="gab-aviso">✅ As respostas sugeridas desta lição já estão disponíveis. <b>Conclua a lição</b> para conferir suas respostas.</div>`; return; }
       const res = Gabarito.corrigirLicao(n, L, P.respostas, E.gab.itens);
       cx.innerHTML = `<div class="gab-caixa">
-        <div><b>${T("✅ Respostas sugeridas liberadas")}</b>${res.objetivas ? `<br><span class="gab-placar">${window.LANG==="en" ? `You got <b>${res.acertos} of ${res.objetivas}</b> objective questions right (${res.pct}%).` : `Você acertou <b>${res.acertos} de ${res.objetivas}</b> questões objetivas (${res.pct}%).`}</span>` : ""}</div>
+        <div><b>${T("✅ Respostas sugeridas liberadas")}</b>${res.objetivas ? `<br><span class="gab-placar">${window.LANG==="en" ? `In the “objective questions” (multiple choice, true or false, and matching), you got <b>${res.acertos} of ${res.objetivas}</b> right.` : `Nas “questões objetivas” (alternativas, verdadeiro ou falso e relacionar), você acertou <b>${res.acertos} de ${res.objetivas}</b>.`}</span>` : ""}</div>
         <button class="btn ${mostrandoGab?"btn-sec":"btn-pri"}" id="btn-gab">${T(mostrandoGab?"Ocultar respostas sugeridas":"Ver respostas sugeridas")}</button></div>`;
       $("#btn-gab").onclick = ()=>{ mostrandoGab = !mostrandoGab; aplicarCorrecao(); caixaGabarito(); if(mostrandoGab){ evento("viu_gabarito", n); $("#p"+L.perguntas[0].n).scrollIntoView({behavior:"smooth", block:"start"}); } };
     }
@@ -843,12 +860,15 @@
         const c = res.porParte[`${q.n}_${i}`]; if(!c) return;
         const art = $("#p"+q.n);
         if(pt.tipo==="opcoes") c.detalhe.forEach((d,j)=>{ const lb = $$(`input[data-q="${q.n}"][data-p="${i}"]`, art)[j].closest(".opcao"); if(d.correta) lb.classList.add(d.marcada?"certa":"faltou"); else if(d.marcada) lb.classList.add("errada"); });
-        if(pt.tipo==="lacunas") $$(`.lacuna[data-p="${i}"]`, art).forEach((inp,j)=>inp.classList.add(c.detalhe[j]?"certa":"errada"));
+        if(pt.tipo==="lacunas") $$(`.lacuna[data-p="${i}"]`, art).forEach((inp,j)=>{ if(c.detalhe[j]) inp.classList.add("certa"); });
         if(pt.tipo==="vf") c.detalhe.forEach((ok,j)=>{ const bt = $(`.vf button[data-p="${i}"][data-i="${j}"]`, art); if(bt) bt.closest(".vf").classList.add(ok?"certa":"errada"); });
         if(pt.tipo==="relacionar") $$(`select[data-p="${i}"]`, art).forEach((sel,j)=>sel.closest(".rel-item").classList.add(c.detalhe[j]?"certa":"errada"));
         const div = document.createElement("div");
-        div.className = "correcao " + (c.ok===null ? "sugerida" : c.ok ? "ok" : "nao");
-        div.innerHTML = c.ok===null
+        div.className = "correcao " + (c.lacuna ? (c.todas ? "ok" : "sugerida") : c.ok===null ? "sugerida" : c.ok ? "ok" : "nao");
+        div.innerHTML = c.lacuna
+          ? (c.todas ? `<b>${T("✓ Confere com a resposta sugerida:")}</b> ${esc(c.texto)}`
+                     : `<b>${T("💡 Compare com a resposta sugerida:")}</b> ${esc(c.texto)}<div class="gab-obs">${T("Palavras diferentes podem vir de outra versão da Bíblia. Toque na referência e use “Comparar com outras versões”.")}</div>`)
+          : c.ok===null
           ? `<b>${T("💡 Resposta sugerida:")}</b> ${esc(c.texto)}`
           : c.ok ? `<b>${T("✓ Correta!")}</b>` : `<b>${T("✗ Resposta correta:")}</b> ${esc(c.texto)}`;
         if(c.obs && window.LANG!=="en") div.innerHTML += `<div class="gab-obs">${esc(c.obs)}</div>`;
@@ -987,14 +1007,23 @@
       if(window.LANG==="en") linkOutras = "https://www.biblegateway.com/passage/?search=" + encodeURIComponent(r0) + "&version=KJV;NKJV;NIV";
       else if(a0) linkOutras = a0.ara;
     }
+    const en = window.LANG==="en";
+    const dicaVersao = !linkOutras ? "" : en
+      ? `<div class="comparar-destaque"><b>💡 Tip for answering</b>
+          <p>Reading the same passage in other versions helps you understand it better and give a fuller answer.</p>
+          <a class="btn btn-pri btn-peq" href="${linkOutras}" target="_blank" rel="noopener">📖 Compare with other versions (KJV, NKJV, NIV) ↗</a>
+          <small>Opens in another tab. To return to the study, just close that tab.</small></div>`
+      : `<div class="comparar-destaque"><b>💡 Dica para responder</b>
+          <p>As respostas deste estudo seguem a <b>Almeida Revista e Atualizada (ARA)</b>. O texto acima é da <b>Bíblia Livre</b>, que às vezes usa outras palavras. Para completar as lacunas com mais precisão, leia também na ARA:</p>
+          <a class="btn btn-pri btn-peq" href="${linkOutras}" target="_blank" rel="noopener">📖 Ler esta passagem na ARA ↗</a>
+          <small>Abre a Bíblia Online em outra aba (lá também há NVI e outras versões). Para voltar ao estudo, é só fechar essa aba.</small></div>`;
     const m = modal(`<h3>${esc(ref)}</h3><div class="versiculo" id="vers">${corpo}</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px">
+      <p class="dica" style="margin-top:10px">${en ? "Translation: King James Version (public domain)." : "Tradução: Bíblia Livre (licença Creative Commons BY 3.0 BR)."}</p>
+      ${dicaVersao}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px">
         ${lista?`<button class="btn btn-sec btn-peq" id="ouvir-v">🔊 Ouvir</button>`:""}
-        <button class="btn btn-pri btn-peq" id="voltar-v">← Voltar ao estudo</button>
-      </div>
-      <p class="dica" style="margin-top:12px">Tradução: Bíblia Livre (licença Creative Commons BY 3.0 BR).</p>
-      ${linkOutras ? `<div class="outras-versoes"><a class="btn btn-sec btn-peq" href="${linkOutras}" target="_blank" rel="noopener">📖 Comparar com outras versões (ARA, NVI…) ↗</a>
-        <p class="dica">Abre a Bíblia Online em <b>outra aba</b>. Para voltar ao estudo, é só fechar essa aba.</p></div>` : ""}`);
+        <button class="btn btn-sec btn-peq" id="voltar-v">← Voltar ao estudo</button>
+      </div>`);
     m.classList.add("janela-biblia");
     // o botão "voltar" do celular fecha a janela em vez de sair da lição
     try{ history.pushState({janela:1}, ""); }catch(e){}

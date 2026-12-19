@@ -501,3 +501,12 @@ body{overflow-x:clip}
 .modal,.visor-area{touch-action:pan-x pan-y pinch-zoom}
 html.travado,html.travado body{overflow:hidden}
 html.travado body{position:fixed;left:0;right:0;width:100%}
+/* destaque para comparar com a ARA na janela da Bíblia */
+.comparar-destaque{margin-top:14px;padding:14px 16px;border-radius:12px;border:2px solid var(--ouro,#c9a227);background:rgba(201,162,39,.12)}
+.comparar-destaque > b{display:block;font-size:1.05em;margin-bottom:4px}
+.comparar-destaque p{margin:0 0 10px}
+.comparar-destaque small{display:block;margin-top:8px;opacity:.8}
+.correcao .gab-obs{font-size:.92em;opacity:.85;margin-top:4px}
+.nota-dev{margin-top:26px;padding:14px 16px;border-left:4px solid var(--ouro,#c9a227);background:rgba(201,162,39,.10);border-radius:8px;font-family:var(--sans,inherit);font-size:.95em}
+.nota-dev > b{display:block;margin-bottom:4px}
+.nota-dev p{margin:0;text-indent:0}

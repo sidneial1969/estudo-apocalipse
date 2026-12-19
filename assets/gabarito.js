@@ -16,6 +16,30 @@
   const sep = v => String(v||"").split(/[;\n]/).map(x=>x.trim()).filter(Boolean);
   const norm = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w\s]/g," ").replace(/\s+/g," ").trim();
 
+  // semelhança entre a resposta do aluno e a esperada (para lacunas)
+  const ART = /^(o|a|os|as|um|uma|uns|umas|the|an?|de|do|da|dos|das)\s+/;
+  const limpa = s => { let x = norm(s).replace(/-/g," "); for(let k=0;k<2;k++) x = x.replace(ART,""); return x.trim(); };
+  function dist(a,b){
+    if(Math.abs(a.length-b.length)>2) return 9;
+    const d = Array.from({length:a.length+1},(_,i)=>[i]);
+    for(let j=1;j<=b.length;j++) d[0][j]=j;
+    for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++)
+      d[i][j] = Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    return d[a.length][b.length];
+  }
+  function parecido(resp, esperado){
+    const r = limpa(resp), e = limpa(esperado);
+    if(!r || !e) return false;
+    if(r===e) return true;
+    const sing = w => w.replace(/(oes|aes|ais|eis|es|s)$/,"");
+    if(sing(r)===sing(e)) return true;
+    // a resposta contém a palavra esperada (ex.: "fingindo ser anjo de luz") ou vice-versa, com pelo menos 4 letras
+    if(e.length>=4 && (" "+r+" ").includes(" "+e+" ")) return true;
+    if(r.length>=4 && (" "+e+" ").includes(" "+r+" ")) return true;
+    const lim = e.length>=8 ? 2 : e.length>=4 ? 1 : 0;
+    return lim>0 && dist(r,e)<=lim;
+  }
+
   // texto da planilha -> valor no mesmo formato das respostas do aluno
   function interpretar(parte, texto){
     const t = parte.tipo;
@@ -49,12 +73,13 @@
       return {ok: det.every(Boolean), detalhe: det};
     }
     if(t==="lacunas"){
+      // correção tolerante: aceita versões diferentes da Bíblia (alternativas "x / y"), sem acento, sem artigo,
+      // singular/plural e pequenos erros de digitação. Não entra na nota: o que não bate vira "compare".
       const det = certo.map((c,i)=>{
-        const r = norm((resp||[])[i]);
-        const opcoes = c.split(/\s*\/\s*/).map(norm);    // permite alternativas "palavra / sinônimo"
-        return r!=="" && opcoes.some(o=>o===r);
+        const r = (resp||[])[i];
+        return String(r||"").trim()!=="" && c.split(/\s*\/\s*/).some(o=>parecido(r, o));
       });
-      return {ok: det.every(Boolean), detalhe: det};
+      return {ok:null, lacuna:true, todas: det.every(Boolean), detalhe: det};
     }
     if(t==="relacionar"){
       const det = certo.map((c,i)=>(resp||{})[i]===c);
