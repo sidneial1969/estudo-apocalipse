@@ -62,7 +62,10 @@
     if(ref){
       const cur = E.progresso[n];
       if(!cur) E.progresso[n] = ref;
-      else if(cur !== ref){ cur.respostas = Object.assign(cur.respostas||{}, ref.respostas||{}); if(ref.concluida) cur.concluida = true; }
+      else if(cur !== ref){
+        cur.respostas = Object.assign(cur.respostas||{}, ref.respostas||{});
+        Object.keys(ref).forEach(k=>{ if(k!=="respostas" && ref[k]!=null) cur[k] = (k==="concluida") ? (cur.concluida || ref.concluida) : ref[k]; });
+      }
     }
     if(E.progresso[n]) E.progresso[n].atualizado = Date.now();
     gravar();
@@ -540,11 +543,17 @@
       if(!loc.respostas) loc.respostas = {};
       Object.entries(p.respostas||{}).forEach(([k,v])=>{ if(!(k in loc.respostas) || tr > tl) loc.respostas[k] = v; });
       if(p.concluida) loc.concluida = true;
+      // demais dados da lição (compromisso assinado, data de conclusão…): o que faltar aqui vem da planilha; se a planilha for mais nova, ela vale
+      Object.keys(p).forEach(k=>{
+        if(k==="respostas" || k==="concluida" || k==="atualizado") return;
+        const vazio = v => v==null || v==="" || (typeof v==="object" && !Object.values(v).some(x=>x));
+        if(vazio(loc[k]) || (tr > tl && !vazio(p[k]))) loc[k] = p[k];
+      });
       if(tr > tl) loc.atualizado = tr;
       const junto = loc;
       if(JSON.stringify(loc)!==antes) mudou = true;
       // a planilha está desatualizada em relação ao que juntamos? manda de novo
-      if(JSON.stringify(junto.respostas)!==JSON.stringify(p.respostas||{}) || !!junto.concluida!==!!p.concluida){
+      if(JSON.stringify(junto.respostas)!==JSON.stringify(p.respostas||{}) || !!junto.concluida!==!!p.concluida || JSON.stringify(junto.compromisso||null)!==JSON.stringify(p.compromisso||null)){
         if(!E.pendentes.includes(n)) E.pendentes.push(n);
       }
     });
