@@ -1,0 +1,15 @@
+{"licao":10, "saida":"3d/tabuas-da-lei-textos.js", "variavel":"TEXTOS_TL",
+ "itens":{
+  "lei":{"nome":{"pt":"A lei de Deus","en":"The law of God"}, "partes":[
+     {"q":10, "ini":null, "fim":null},
+     {"q":7, "ini":null, "fim":null}]},
+  "quarto":{"nome":{"pt":"O quarto mandamento","en":"The fourth commandment"}, "partes":[{"q":4,"ini":null,"fim":null}]},
+  "selo":{"nome":{"pt":"O selo de Deus","en":"The seal of God"}, "partes":[{"q":3,"ini":null,"fim":null},
+     {"q":5, "ini":{"pt":"O selo aplicado na fronte","en":"The seal placed on the forehead"}, "fim":null}]},
+  "sabado":{"nome":{"pt":"O sábado","en":"The Sabbath"}, "partes":[
+     {"q":5, "ini":null, "fim":{"pt":"O selo aplicado na fronte","en":"The seal placed on the forehead"}},
+     {"q":6, "ini":null, "fim":null}]},
+  "ventos":{"nome":{"pt":"Os quatro ventos","en":"The four winds"}, "partes":[{"q":1,"ini":null,"fim":null},{"q":2,"ini":null,"fim":null}]},
+  "selados":{"nome":{"pt":"Os selados","en":"The sealed"}, "partes":[{"q":8,"ini":null,"fim":null}]},
+  "anjo":{"nome":{"pt":"A primeira mensagem angélica","en":"The first angel’s message"}, "partes":[{"q":9,"ini":null,"fim":null}]}
+ }}

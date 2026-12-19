@@ -625,12 +625,14 @@
 
   // ---------------- Modelos 3D (abrem em tela cheia por cima do estudo) ----------------
   const MODELOS_3D = {
+    10: [{q:1, id:"tabuas-da-lei", foco:"ventos", rotulo:"Ver os quatro ventos em 3D"}, {q:3, id:"tabuas-da-lei", foco:"selo", rotulo:"Ver o selo de Deus em 3D"}, {q:4, id:"tabuas-da-lei", foco:"quarto", rotulo:"Ver as tábuas da lei em 3D"}],
     13: [{q:2, id:"santuario", rotulo:"Ver o santuário em 3D"}, {q:4, id:"santuario", rotulo:"Ver os móveis do santuário em 3D"}],
     18: [{q:2, id:"daniel-8", foco:"carneiro", rotulo:"Ver o carneiro e o bode em 3D"}, {q:6, id:"daniel-8", foco:"d2300", rotulo:"Ver os 2.300 anos em 3D"}, {q:7, id:"daniel-8", foco:"a457", rotulo:"Ver as 70 semanas em 3D"}],
     21: [{q:1, id:"nova-jerusalem", rotulo:"Ver a Nova Jerusalém em 3D"}, {q:9, id:"nova-jerusalem", foco:"arvore", rotulo:"Ver a árvore da vida em 3D"}]
   };
   // cenas 3D na lista de lições: [id, título, descrição, lição]
   const CENAS_3D = [
+    ["tabuas-da-lei", "A lei de Deus e o selo em 3D", "As tábuas, o quarto mandamento, o selo e os quatro ventos", 10],
     ["santuario", "Santuário em 3D", "Modelo interativo: gire, aproxime e toque nos móveis", 13],
     ["daniel-8", "Daniel 8 e os 2.300 anos em 3D", "O carneiro, o bode, os chifres e a linha do tempo profética", 18],
     ["nova-jerusalem", "Nova Jerusalém em 3D", "A cidade santa: portas de pérola, rio e árvore da vida", 21]

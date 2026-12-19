@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>A lei de Deus e o selo em 3D</title>
+<script src="tabuas-da-lei-textos.js"></script>
+<script src="tabuas-da-lei-textos-biblia.js"></script>
+</head>
+<body>
+<script src="carregando.js"></script>
+<script type="module">
+import { iniciar, THREE, EN } from "./motor.js";
+
+// Mandamentos nas tábuas: início de cada mandamento em Êxodo 20 (Bíblia Livre / KJV)
+const MANDAMENTOS = EN ? [
+  "Thou shalt have no other gods before me.",
+  "Thou shalt not make unto thee any graven image…",
+  "Thou shalt not take the name of the LORD thy God in vain…",
+  "Remember the sabbath day, to keep it holy. Six days shalt thou labour… But the seventh day is the sabbath of the LORD thy God… For in six days the LORD made heaven and earth, the sea, and all that in them is…",
+  "Honour thy father and thy mother…",
+  "Thou shalt not kill.",
+  "Thou shalt not commit adultery.",
+  "Thou shalt not steal.",
+  "Thou shalt not bear false witness against thy neighbour.",
+  "Thou shalt not covet…"
+] : [
+  "Não terás deuses alheios diante de mim.",
+  "Não te farás imagem, nem nenhuma semelhança…",
+  "Não tomarás o nome do SENHOR teu Deus em vão…",
+  "Tu te lembrarás do dia do repouso, para santificá-lo. Seis dias trabalharás… Mas o sétimo dia será repouso para o SENHOR teu Deus… Porque em seis dias fez o SENHOR os céus e a terra, o mar e todas as coisas que neles há…",
+  "Honra a teu pai e a tua mãe…",
+  "Não cometerás homicídio.",
+  "Não cometerás adultério.",
+  "Não furtarás.",
+  "Não falarás contra teu próximo falso testemunho.",
+  "Não cobiçarás…"
+];
+const ROMANOS = ["I","II","III","IV","V","VI","VII","VIII","IX","X"];
+// Os três elementos do selo, nas palavras do comentário da pergunta 4
+const SELO = EN ? ["NAME", "“the LORD thy God”", "TITLE", "Creator", "TERRITORY", "heaven, earth, sea"]
+                : ["NOME", "“SENHOR, teu Deus”", "CARGO", "Criador", "TERRITÓRIO", "céus, terra e mar"];
+const MENSAGEM = EN ? "Fear God, and give glory to him… worship him that made heaven, and earth, and the sea, and the fountains of waters (Rev. 14:7)"
+                    : "Temei a Deus, e dai glória a ele… adorai àquele que fez o céu, a terra, o mar e as fontes de águas (Ap 14:7)";
+
+const textos = {
+  pt:{ titulo:"A lei de Deus e o selo", nota:"Representação artística simplificada, para fins de estudo (Êx 20; Ap 7; 14).",
+       dica:"Toque nas tábuas, no quarto mandamento, no selo, nos ventos e no anjo",
+       vistas:{geral:"Visão geral", tabuas:"As tábuas", quarto:"O 4º mandamento", selo:"O selo", ventos:"Os quatro ventos", anjo:"O anjo"},
+       itens: TEXTOS_TL.pt },
+  en:{ titulo:"God’s law and the seal", nota:"Simplified artistic representation, for study purposes (Exod. 20; Rev. 7; 14).",
+       dica:"Tap the tablets, the fourth commandment, the seal, the winds, and the angel",
+       vistas:{geral:"Overview", tabuas:"The tablets", quarto:"4th commandment", selo:"The seal", ventos:"The four winds", anjo:"The angel"},
+       itens: TEXTOS_TL.en }
+};
+
+let selando = 0, tSelo = 0;
+const R = {};
+const TW = 6, TH = 8.4, TD = .8, GAP = .5;     // tábua: largura, altura, espessura
+const YT = 2.2;                                  // altura da base das tábuas
+
+iniciar({
+  textos,
+  ordem:["lei","quarto","selo","sabado","ventos","selados","anjo"],
+  semDestaque:["lei","ventos"],
+  controles:{maxDistance:260},
+  exposicao:1.0, intensidadeAmbiente:.55,
+  vistas:{
+    geral:{pos:[22, 13, 34], alvo:[0, 5, 0]},
+    tabuas:{pos:[0, YT+5, 23], alvo:[0, YT+4.4, 0], perto:true, antes:()=>{ selando = 0; }},
+    quarto:{pos:[-3.25, YT+2.4, 9.5], alvo:[-3.25, YT+1.9, 0], perto:true},
+    selo:{pos:[-1.5, YT+3, 11], alvo:[-2.4, YT+2.2, 0], perto:true, antes:()=>{ selando = 1; tSelo = 0; }},
+    ventos:{pos:[0, 70, 120], alvo:[0, 8, 0], perto:true},
+    anjo:{pos:[10, 30, 30], alvo:[0, 26, -10], perto:true}
+  },
+  focos:{
+    lei:{alvo:[0, YT+4.4, 0], dist:17, dir:[0,.08,1], desce:3, perto:true},
+    quarto:{alvo:[-3.2, YT+1.9, 0], dist:7.5, dir:[0,.1,1], desce:1.3, perto:true},
+    selo:{alvo:[-3.2, YT+2.4, 0], dist:9, dir:[.25,.15,1], desce:1.5, perto:true},
+    sabado:{alvo:[-60, 10, -120], dist:70, dir:[.3,.15,1], desce:8},
+    ventos:{alvo:[0, 8, 0], dist:130, dir:[0,.55,1], desce:6},
+    anjo:{alvo:[0, 26, -10], dist:24, dir:[.3,.1,1], desce:4, perto:true}
+  },
+  montar(ctx){
+    const {scene, M, grupo, caixa} = ctx;
+    scene.background = new THREE.Color(0xd6e2ec);
+    scene.fog = new THREE.Fog(0xd6e2ec, 170, 520);
+    scene.add(new THREE.HemisphereLight(0xfff4e0, 0x8a7350, .8));
+    const sol = new THREE.DirectionalLight(0xffd9a8, 2.2); sol.position.set(-50, 40, 60); sol.castShadow = true;
+    sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, {left:-40, right:40, top:40, bottom:-20, near:10, far:220}); scene.add(sol);
+
+    // deserto e o monte Sinai
+    const chao = new THREE.Mesh(new THREE.CircleGeometry(600, 64), M(0xc4a476, {roughness:1})); chao.rotation.x = -Math.PI/2; chao.receiveShadow = true; scene.add(chao);
+    const sinai = new THREE.Mesh(new THREE.SphereGeometry(60, 64, 32), M(0x9c7a55, {roughness:1})); sinai.scale.set(1.2, .75, .8); sinai.position.set(10, -6, -110); scene.add(sinai);
+    for(let i=0;i<14;i++){ const a = i*.45 - 3; const m = new THREE.Mesh(new THREE.SphereGeometry(18+(i%4)*7, 40, 20), M(0xb08e64,{roughness:1})); m.scale.y = .5; m.position.set(Math.cos(a)*170, -3, -60 + Math.sin(a)*120); scene.add(m); }
+    const nuvem = new THREE.Mesh(new THREE.SphereGeometry(16, 32, 16), new THREE.MeshBasicMaterial({color:0xfff6e0, transparent:true, opacity:.45, depthWrite:false})); nuvem.scale.set(1.6,.5,1); nuvem.position.set(10, 42, -110); scene.add(nuvem);
+
+    // rocha onde estão as tábuas
+    const rocha = new THREE.Mesh(new THREE.CylinderGeometry(9, 11, YT, 48), M(0x8f7a62, {roughness:.95})); rocha.position.y = YT/2; rocha.castShadow = rocha.receiveShadow = true; scene.add(rocha);
+
+    // ---------- as duas tábuas de pedra (1–4 e 5–10) ----------
+    const gLei = grupo("lei");
+    const forma = new THREE.Shape(); const r = TW/2;
+    forma.moveTo(-r, 0); forma.lineTo(-r, TH - r); forma.absarc(0, TH - r, r, Math.PI, 0, true); forma.lineTo(r, 0); forma.lineTo(-r, 0);
+    const geo = new THREE.ExtrudeGeometry(forma, {depth:TD, bevelEnabled:true, bevelThickness:.12, bevelSize:.12, bevelSegments:4, curveSegments:48});
+    const pedra = M(0xb9ab95, {roughness:.85});
+    function texturaTabua(ini, fim){
+      const W = 900, H = 1260, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+      g.fillStyle = "#b9ab95"; g.fillRect(0,0,W,H);
+      for(let i=0;i<2500;i++){ g.fillStyle = `rgba(${90+Math.random()*60|0},${80+Math.random()*50|0},${60+Math.random()*40|0},${Math.random()*.12})`; g.fillRect(Math.random()*W, Math.random()*H, 2+Math.random()*4, 2+Math.random()*4); }
+      g.save(); g.beginPath(); g.moveTo(0,H); g.lineTo(0,W/2); g.arc(W/2, W/2, W/2, Math.PI, 0); g.lineTo(W,H); g.closePath(); g.clip();
+      const n = fim - ini, topo = 225, alt = (H - topo - 45) / n;
+      for(let k=0;k<n;k++){
+        const i = ini + k, y0 = topo + k*alt;
+        g.fillStyle = "#3d3022"; g.font = "bold 58px Georgia, serif"; g.textAlign = "center"; g.fillText(ROMANOS[i], W/2, y0 + 56);
+        g.font = "bold " + (i===3 ? (n>4?"30px":"31px") : (n>4?"36px":"40px")) + " Georgia, serif"; g.fillStyle = "#33281c";
+        const palavras = MANDAMENTOS[i].split(" "); let linha = "", y = y0 + 108; const lh = i===3 ? 36 : (n>4 ? 40 : 46);
+        for(const p of palavras){ const t = linha ? linha+" "+p : p; if(g.measureText(t).width > W-120){ g.fillText(linha, W/2, y); y += lh; linha = p; } else linha = t; }
+        if(linha) g.fillText(linha, W/2, y);
+      }
+      g.restore();
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+    }
+    function tabua(x, ini, fim){
+      const g = new THREE.Group();
+      const m = new THREE.Mesh(geo, pedra); m.castShadow = m.receiveShadow = true; g.add(m);
+      const frente = new THREE.Mesh(new THREE.PlaneGeometry(TW, TH), new THREE.MeshStandardMaterial({map:texturaTabua(ini, fim), roughness:.9, transparent:true, alphaTest:.05}));
+      // recorta a frente no mesmo formato arredondado
+      const fs = new THREE.ShapeGeometry(forma, 48); const uv = fs.attributes.uv, pos = fs.attributes.position;
+      for(let i=0;i<uv.count;i++) uv.setXY(i, (pos.getX(i)+r)/TW, pos.getY(i)/TH);
+      frente.geometry = fs; frente.position.z = TD + .13; g.add(frente);
+      g.position.set(x, YT, -.4); g.rotation.x = -.06;
+      return g;
+    }
+    gLei.add(tabua(-(TW/2 + GAP/2), 0, 4));
+    gLei.add(tabua(TW/2 + GAP/2, 4, 10));
+
+    // destaque do quarto mandamento (último bloco da primeira tábua)
+    const gQ = grupo("quarto");
+    const altBloco = (TH - (225/1260)*TH - (45/1260)*TH) / 4;
+    const yQ = YT + TH - (225/1260)*TH - altBloco*3.5;   // centro do 4º bloco
+    const brilhoQ = new THREE.Mesh(new THREE.PlaneGeometry(TW-.5, altBloco*.98), new THREE.MeshBasicMaterial({color:0xffd46a, transparent:true, opacity:.22, depthWrite:false}));
+    brilhoQ.position.set(-(TW/2 + GAP/2), yQ - YT, 0); gQ.add(brilhoQ);
+    gQ.position.set(0, YT, -.4 + TD + .2); gQ.rotation.x = -.06;
+    R.brilhoQ = brilhoQ;
+
+    // ---------- o selo de Deus (nome, cargo e território) ----------
+    const gS = grupo("selo");
+    const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d");
+    const grd = g.createRadialGradient(256,256,40,256,256,256); grd.addColorStop(0,"#ffe9a6"); grd.addColorStop(1,"#c8902a");
+    g.fillStyle = grd; g.beginPath(); g.arc(256,256,250,0,7); g.fill();
+    g.strokeStyle = "#8a5a12"; g.lineWidth = 8; g.beginPath(); g.arc(256,256,232,0,7); g.stroke(); g.beginPath(); g.arc(256,256,150,0,7); g.stroke();
+    g.fillStyle = "#5a3a08"; g.textAlign = "center"; g.textBaseline = "middle";
+    [0,1,2].forEach(i=>{ const a = -Math.PI/2 + i*2*Math.PI/3; const x = 256 + Math.cos(a)*190, y = 256 + Math.sin(a)*190;
+      g.save(); g.translate(x, y); g.rotate(a + Math.PI/2); g.font = "bold 30px system-ui, sans-serif"; g.fillText(SELO[i*2], 0, -2); g.restore(); });
+    g.font = "bold 28px Georgia, serif"; [0,1,2].forEach(i=>g.fillText(SELO[i*2+1], 256, 196 + i*60));
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+    const ouro = M(0xd9a93b, {metalness:.85, roughness:.25});
+    const disco = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, .35, 64), [ouro, new THREE.MeshStandardMaterial({map:tx, metalness:.6, roughness:.3}), ouro]);
+    disco.rotation.x = Math.PI/2; disco.castShadow = true; gS.add(disco);
+    const cabo = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, 1.6, 32), ouro); cabo.rotation.x = Math.PI/2; cabo.position.z = -1; gS.add(cabo);
+    const pomo = new THREE.Mesh(new THREE.SphereGeometry(.55, 32, 20), ouro); pomo.position.z = -1.9; gS.add(pomo);
+    gS.rotation.y = Math.PI;   // face do selo voltada para a tábua? (mostramos a face para quem olha)
+    gS.rotation.y = 0;
+    const SELO_LIVRE = new THREE.Vector3(1.2, YT + 1.2, 3.2), SELO_ALVO = new THREE.Vector3(-(TW/2 + GAP/2) + 1.9, yQ + .3, .55);
+    gS.scale.setScalar(.62); gS.position.copy(SELO_LIVRE);
+    // marca deixada pelo selo no quarto mandamento
+    const marca = new THREE.Mesh(new THREE.CircleGeometry(1.05, 64), new THREE.MeshStandardMaterial({map:tx, transparent:true, opacity:0, metalness:.4, roughness:.4, depthWrite:false}));
+    marca.position.set(-(TW/2 + GAP/2) + 1.9, yQ + .3, -.4 + TD + .17); marca.rotation.x = -.06; marca.scale.setScalar(.62/1.0*1.6/1.7*1.0); scene.add(marca);
+    R.marca = marca;
+    R.gS = gS; R.SELO_LIVRE = SELO_LIVRE; R.SELO_ALVO = SELO_ALVO;
+
+    // ---------- o sábado: o pôr do sol ----------
+    const gSab = grupo("sabado");
+    const solD = new THREE.Mesh(new THREE.SphereGeometry(9, 48, 24), new THREE.MeshBasicMaterial({color:0xffb35c})); solD.position.set(-60, 10, -120); gSab.add(solD);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(16, 48, 24), new THREE.MeshBasicMaterial({color:0xffd9a0, transparent:true, opacity:.25, depthWrite:false})); halo.position.copy(solD.position); gSab.add(halo);
+
+    // ---------- os quatro anjos segurando os quatro ventos (Ap 7:1) ----------
+    const gV = grupo("ventos");
+    function anjo(cor){
+      const a = new THREE.Group();
+      const veste = M(0xffffff, {emissive:cor, emissiveIntensity:.35, roughness:.4});
+      const corpo = new THREE.Mesh(new THREE.ConeGeometry(.9, 3.2, 32), veste); corpo.position.y = 1.6; a.add(corpo);
+      const cab = new THREE.Mesh(new THREE.SphereGeometry(.45, 24, 16), M(0xf3e1c8,{roughness:.6})); cab.position.y = 3.6; a.add(cab);
+      const aur = new THREE.Mesh(new THREE.TorusGeometry(.5, .06, 12, 40), M(0xffe08a,{emissive:0xffd060, emissiveIntensity:1})); aur.rotation.x = Math.PI/2; aur.position.y = 4.15; a.add(aur);
+      const asa = new THREE.Shape(); asa.moveTo(0,0); asa.bezierCurveTo(1.2,1.6,2.6,2.6,3.2,2.4); asa.bezierCurveTo(2.4,1.3,1.6,.4,0,0);
+      for(const s of [-1,1]){ const w = new THREE.Mesh(new THREE.ShapeGeometry(asa, 24), new THREE.MeshStandardMaterial({color:0xffffff, side:THREE.DoubleSide, emissive:0xfff2d8, emissiveIntensity:.3, transparent:true, opacity:.92})); w.position.set(0, 2.6, -.3); w.scale.x = s; a.add(w); }
+      return a;
+    }
+    const espirais = [];
+    [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sz],i)=>{
+      const a = anjo(0xfff2c8); a.position.set(sx*42, 0, sz*42 - 10); a.lookAt(0, 0, -10); gV.add(a);
+      // vento contido: espiral translúcida
+      const pts = []; for(let k=0;k<=80;k++){ const t = k/80; pts.push(new THREE.Vector3(Math.cos(t*Math.PI*6)*(1.2+t*2.5), 1 + t*7, Math.sin(t*Math.PI*6)*(1.2+t*2.5))); }
+      const tubo = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 200, .18, 10), new THREE.MeshBasicMaterial({color:0xdfe9f5, transparent:true, opacity:.55, depthWrite:false}));
+      tubo.position.set(sx*42 + sx*-3.5, 0, sz*42 - 10 + sz*-3.5); gV.add(tubo); espirais.push(tubo);
+    });
+
+    // ---------- o primeiro anjo voando "pelo meio do céu" (Ap 14:6, 7) ----------
+    const gA = grupo("anjo");
+    const voa = anjo(0xffe7a8); voa.rotation.z = -.35; voa.scale.setScalar(1.4); gA.add(voa);
+    // faixa com a mensagem
+    const cf = document.createElement("canvas"); cf.width = 1600; cf.height = 200; const gf = cf.getContext("2d");
+    gf.fillStyle = "rgba(255,250,236,.95)"; gf.beginPath(); gf.roundRect(4,30,1592,140,30); gf.fill();
+    gf.fillStyle = "#4a3410"; gf.font = "italic 44px Georgia, serif"; gf.textAlign = "center"; gf.textBaseline = "middle";
+    const ws = MENSAGEM.split(" "); let l1 = "", l2 = ""; for(const w of ws){ if(gf.measureText(l1+" "+w).width < 1500 && !l2) l1 = (l1?l1+" ":"")+w; else l2 = (l2?l2+" ":"")+w; }
+    gf.fillText(l1, 800, l2 ? 72 : 100); if(l2) gf.fillText(l2, 800, 128);
+    const tf = new THREE.CanvasTexture(cf); tf.colorSpace = THREE.SRGBColorSpace;
+    const faixa = new THREE.Mesh(new THREE.PlaneGeometry(16, 2), new THREE.MeshBasicMaterial({map:tf, transparent:true, side:THREE.DoubleSide})); faixa.position.set(0, -2.2, .5); gA.add(faixa);
+    gA.position.set(0, 26, -10);
+    R.gA = gA; R.voa = voa; R.espirais = espirais; R.halo = halo;
+
+    return {
+      aoMostrar(k){ if(k==="selo"){ selando = 1; tSelo = 0; } },
+      animar(dt, s){
+        R.brilhoQ.material.opacity = .16 + .12*(.5+.5*Math.sin(s*2.4));
+        // selo: vai até o quarto mandamento, "carimba" e volta a flutuar
+        if(selando){ tSelo += dt; }
+        // ida (0–1,4 s), carimbo (1,4–2,2 s) e volta (2,2–3,6 s)
+        let k = 0;
+        if(selando){ k = tSelo<1.4 ? tSelo/1.4 : tSelo<2.2 ? 1 : tSelo<3.6 ? 1-(tSelo-2.2)/1.4 : 0; if(tSelo>=1.5) R.marca.material.opacity = Math.min(.9, R.marca.material.opacity + dt*2); if(tSelo>=3.6) selando = 0; }
+        const ease = k<.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2;
+        const encosta = (selando && tSelo>1.4 && tSelo<2.2) ? .12 : .45;
+        R.gS.position.lerpVectors(R.SELO_LIVRE, R.SELO_ALVO.clone().add(new THREE.Vector3(0,0,encosta)), ease);
+        if(!selando) R.gS.position.y += Math.sin(s*1.5)*.15;
+        R.gS.rotation.z = selando ? 0 : Math.sin(s*.8)*.25;
+        R.espirais.forEach((e,i)=>{ e.rotation.y = s*(i%2?1.4:-1.4); });
+        R.gA.position.x = Math.sin(s*.25)*6; R.gA.position.y = 26 + Math.sin(s*.9)*.6;
+        R.halo.scale.setScalar(1 + .05*Math.sin(s*1.3));
+      }
+    };
+  }
+});
+</script>
+</body>
+</html>
