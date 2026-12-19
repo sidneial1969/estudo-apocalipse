@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>O Santuário em 3D</title>
+<style>
+  :root{--ouro:#d4a23c;--ouro-cl:#f3d488;--fundo:#0f1530;--card:rgba(15,21,48,.92);--texto:#f4efe2}
+  html,body{margin:0;height:100%;background:#0f1530;color:var(--texto);font-family:"Fira Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  #cena{position:fixed;inset:0;display:block;width:100%;height:100%}
+  .topo{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 10px) 12px 8px;display:flex;gap:8px;align-items:center;background:linear-gradient(rgba(15,21,48,.9),rgba(15,21,48,0));pointer-events:none}
+  .topo h1{font-size:17px;margin:0;flex:1;letter-spacing:.04em;color:var(--ouro-cl);text-shadow:0 1px 6px #000}
+  .topo button{pointer-events:auto}
+  button{font:inherit;font-size:14px;border:1px solid rgba(243,212,136,.5);background:rgba(15,21,48,.85);color:var(--texto);border-radius:999px;padding:8px 13px;cursor:pointer}
+  button.on{background:var(--ouro);color:#1b1b1b;border-color:var(--ouro)}
+  .vistas{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:6px;overflow-x:auto;padding:0 10px 2px;scrollbar-width:none}.vistas::-webkit-scrollbar{display:none}.vistas button{white-space:nowrap;flex:0 0 auto}.itens button{flex:0 0 auto}
+  .itens{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 58px);display:flex;gap:6px;overflow-x:auto;padding:0 10px 4px;scrollbar-width:none}
+  .itens::-webkit-scrollbar{display:none}
+  .itens button{white-space:nowrap;font-size:13px;padding:6px 11px;background:rgba(15,21,48,.75)}
+  .dica{position:fixed;top:calc(env(safe-area-inset-top) + 78px);left:50%;transform:translateX(-50%);font-size:13px;background:rgba(0,0,0,.45);padding:6px 12px;border-radius:999px;white-space:nowrap;transition:opacity .6s;pointer-events:none}
+  .card{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 104px);max-width:560px;margin:0 auto;max-height:46vh;overflow:auto;background:var(--card);border:1px solid rgba(243,212,136,.45);border-radius:16px;padding:14px 16px 12px;box-shadow:0 8px 30px rgba(0,0,0,.5);touch-action:pan-y;-webkit-user-select:text;user-select:text;transform:translateY(20px);opacity:0;pointer-events:none;transition:.25s}
+  .card.aberto{transform:none;opacity:1;pointer-events:auto}
+  .card h2{margin:0 0 6px;font-size:18px;color:var(--ouro-cl);padding-right:34px}
+  .card .onde{font-size:12px;text-transform:uppercase;letter-spacing:.12em;opacity:.75;margin-bottom:6px}
+  .card p{margin:0;font-size:15.5px;line-height:1.5}
+  .card .x{position:absolute;right:10px;top:10px;padding:4px 10px}
+  .nota{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 50px);font-size:11px;opacity:.75;pointer-events:none;text-shadow:0 1px 4px #000}
+  .card.aberto ~ .nota{display:none}
+  .carregando{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ouro-cl)}
+  .rotulo{position:fixed;transform:translate(-50%,-130%);font-size:12px;background:rgba(15,21,48,.8);border:1px solid rgba(243,212,136,.4);padding:2px 8px;border-radius:999px;white-space:nowrap;pointer-events:none;transition:opacity .2s}
+</style>
+<script type="importmap">{"imports":{"three":"../assets/vendor/three/three.module.min.js"}}</script>
+</head>
+<body>
+<div class="carregando" id="carregando">…</div>
+<canvas id="cena"></canvas>
+<div class="topo"><h1 id="titulo"></h1><button id="b-dentro"></button><button id="b-fechar" aria-label="Fechar">✕</button></div>
+<div class="dica" id="dica"></div>
+<div id="rotulos"></div>
+<div class="itens" id="itens"></div>
+<div class="vistas" id="vistas"></div>
+<div class="card" id="card"><button class="x" id="card-x">✕</button><div class="onde" id="card-onde"></div><h2 id="card-tit"></h2><p id="card-txt"></p></div>
+<div class="nota" id="nota"></div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "../assets/vendor/three/OrbitControls.js";
+
+const EN = /[?&]lang=en/.test(location.search) || (()=>{ try{ return localStorage.getItem("apoc_lang")==="en"; }catch(_){ return false; } })();
+document.documentElement.lang = EN ? "en" : "pt-BR";
+
+// ---------- Textos (comentários da Lição 13, perguntas 4, 5 e 6 — texto do estudo) ----------
+const TXT = EN ? {
+  titulo:"The Sanctuary in 3D", dentro:"See inside", fora:"Close roof", dica:"Drag to turn • pinch to zoom • tap an item",
+  nota:"Simplified artistic representation, for study purposes (Exod. 25–27; 36–40).",
+  vistas:{geral:"Overview", atrio:"Court", santo:"Holy Place", santissimo:"Most Holy Place"},
+  onde:{atrio:"In the court", santo:"In the Holy Place", santissimo:"In the Most Holy Place", tenda:"The tabernacle"},
+  itens:{
+    atrio:["The court","The “daily” or “continual” sacrifice was performed every day in the court of the sanctuary, signifying Christ’s constant willingness to forgive sins (Exod. 29:38-42)."],
+    altar:["Altar of sacrifice","In the court, or courtyard, was the altar of sacrifice, on which the burnt offerings ascended as a sweet savor to the Lord (Lev. 1:9), a symbol of Christ, who would give “himself for us an offering and a sacrifice to God for a sweetsmelling savour” (Eph. 5:2)."],
+    bacia:["Laver","There was also a basin with water for purification (Exod. 30:18). The water represents the Holy Spirit (John 7:37-39), the Word (John 13:10; 15:3; Eph. 5:26), and baptism (John 3:5; Rom. 6:3-6; 1 John 5:8)."],
+    tenda:["Holy Place and Most Holy Place","The priests had access to the holy place every day (Exod. 27:21; 30:7, 8; Heb. 9:6). However, once a year, in the ritual of the Day of Atonement, only the high priest could enter the Most Holy Place (Exod. 30:10; Lev. 16:2, 12-17)."],
+    mesa:["Table of bread","In the holy place, on the right, was the table of bread (Exod. 25:30) with twelve loaves made of fine flour (Lev. 24:5), representing Jesus, the bread of life (John 6:48)."],
+    candelabro:["Golden candlestick","On the left side was the golden candlestick (Exod. 40:24) with seven lamps (Exod. 25:37) continually burning (Lev. 24:2). John saw the candlestick in heaven (Rev. 1:12), the seven lamps of fire burning before the throne of God (Rev. 4:5), and Jesus in the midst of the seven candlesticks (Rev. 1:12-18). Jesus Himself said that He is the light of the world (John 8:12)."],
+    incenso:["Altar of incense","Before the veil, at the altar of incense (Exod. 30:1-3; 40:26), the priest burned incense morning and evening (Exod. 30:7, 8). John also saw a golden altar before the throne of God in heaven (Rev. 8:3) and said that the incense ascended with the prayers of the saints (Rev. 8:3, 4)."],
+    veu:["The veil","Before the veil, at the altar of incense (Exod. 30:1-3; 40:26), the priest burned incense morning and evening (Exod. 30:7, 8). The Most Holy Place was the most sacred."],
+    arca:["Ark of the covenant","The Most Holy Place was the most sacred. There was the ark of the covenant, containing the tables of the law of God (Exod. 26:33; Heb. 9:4). John described the ark of God in the heavenly sanctuary (Rev. 11:19). Over the lid of the ark, known as the mercy seat, the presence of God was visible (Exod. 25:21, 22), symbolizing His sacred throne. In Revelation, the Lord is portrayed seated on a glorious throne (Rev. 4:2)."]
+  }
+} : {
+  titulo:"O Santuário em 3D", dentro:"Ver por dentro", fora:"Fechar o teto", dica:"Arraste para girar • pince para aproximar • toque num item",
+  nota:"Representação artística simplificada, para fins de estudo (Êx 25–27; 36–40).",
+  vistas:{geral:"Visão geral", atrio:"Átrio", santo:"Lugar Santo", santissimo:"Lugar Santíssimo"},
+  onde:{atrio:"No átrio", santo:"No lugar santo", santissimo:"No lugar santíssimo", tenda:"O tabernáculo"},
+  itens:{
+    atrio:["O átrio (pátio)","O sacrifício “diário” ou “contínuo” era realizado diariamente no pátio do santuário, significando a constante disposição de Cristo em perdoar os pecados (Êx 29:38-42)."],
+    altar:["Altar dos sacrifícios","No átrio, ou pátio, estava o altar dos sacrifícios, em que os holocaustos ascendiam como cheiro agradável ao Senhor (Lv 1:9), símbolo de Cristo, que haveria de Se entregar “a Si mesmo por nós, como oferta e sacrifício a Deus, em aroma suave” (Ef 5:2)."],
+    bacia:["Bacia","Também havia uma bacia com água para purificação (Êx 30:18). A água representa o Espírito Santo (Jo 7:37-39), a Palavra (Jo 13:10; 15:3; Ef 5:26) e o batismo (Jo 3:5; Rm 6:3-6; 1Jo 5:8)."],
+    tenda:["Lugar santo e lugar santíssimo","Os sacerdotes tinham acesso ao lugar santo todos os dias (Êx 27:21; 30:7, 8; Hb 9:6). Porém, uma vez ao ano, no ritual do Dia da Expiação, somente o sumo sacerdote podia entrar no lugar santíssimo (Êx 30:10; Lv 16:2, 12-17)."],
+    mesa:["Mesa dos pães","No lugar santo, à direita, ficava a mesa dos pães (Êx 25:30) com doze pães feitos de flor de farinha (Lv 24:5), representando Jesus, o pão da vida (Jo 6:48)."],
+    candelabro:["Candelabro de ouro","No lado esquerdo, estava o candelabro de ouro (Êx 40:24) com sete lâmpadas (Êx 25:37) continuamente acesas (Lv 24:2). João viu o candelabro no Céu (Ap 1:12), as sete tochas ardendo diante do trono de Deus (Ap 4:5) e Jesus no meio dos sete candeeiros (Ap 1:12-18). O próprio Jesus disse que Ele é a luz do mundo (Jo 8:12)."],
+    incenso:["Altar de incenso","Diante do véu, no altar de incenso (Êx 30:1-3; 40:26), o sacerdote queimava incenso de manhã e à tarde (Êx 30:7, 8). João também viu um altar de ouro diante do trono de Deus no Céu (Ap 8:3) e disse que o incenso subia com as orações dos santos (Ap 8:3, 4)."],
+    veu:["O véu","Diante do véu, no altar de incenso (Êx 30:1-3; 40:26), o sacerdote queimava incenso de manhã e à tarde (Êx 30:7, 8). O lugar santíssimo era o mais sagrado."],
+    arca:["Arca da aliança","O lugar santíssimo era o mais sagrado. Ali ficava a arca da aliança, contendo as tábuas da lei de Deus (Êx 26:33; Hb 9:4). João descreveu a arca de Deus no santuário celestial (Ap 11:19). Sobre a tampa da arca, conhecida como propiciatório, a presença de Deus era visível (Êx 25:21, 22), simbolizando Seu trono sagrado. No Apocalipse, o Senhor é retratado assentado sobre um trono glorioso (Ap 4:2)."]
+  }
+};
+const ONDE = {atrio:"atrio", altar:"atrio", bacia:"atrio", tenda:"tenda", mesa:"santo", candelabro:"santo", incenso:"santo", veu:"santo", arca:"santissimo"};
+
+// ---------- Cena ----------
+const canvas = document.getElementById("cena");
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xa9c6e3);
+scene.fog = new THREE.Fog(0xa9c6e3, 160, 420);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI*0.49; controls.minDistance = 4; controls.maxDistance = 190;
+controls.target.set(-5, 3, 0);
+
+// luzes
+scene.add(new THREE.HemisphereLight(0xffffff, 0xc9a26b, 0.85));
+const sol = new THREE.DirectionalLight(0xfff1d6, 2.1);
+sol.position.set(60, 90, 40); sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+Object.assign(sol.shadow.camera, {left:-75, right:75, top:45, bottom:-45, near:10, far:250});
+scene.add(sol);
+
+// materiais
+const M = (c, o={}) => new THREE.MeshStandardMaterial(Object.assign({color:c, roughness:.7, metalness:0}, o));
+const ouro = M(0xd9a93b, {metalness:.85, roughness:.28});
+const bronze = M(0x9c6a3a, {metalness:.7, roughness:.4});
+const prata = M(0xd7dbe0, {metalness:.8, roughness:.3});
+const linho = M(0xf6f2e6, {roughness:.95, side:THREE.DoubleSide});
+const madeira = M(0x8a5a2b, {roughness:.8});
+const areia = M(0xe3c896, {roughness:1});
+
+// tecido em listras azul, púrpura e carmesim (Êx 26:31, 36; 27:16)
+function tecido(w, h, comQuerubins){
+  const c = document.createElement("canvas"); c.width = 512; c.height = 256; const g = c.getContext("2d");
+  const cores = ["#2a4c9a","#6b2a7a","#a8202f","#f3ecdc"];
+  for(let i=0;i<16;i++){ g.fillStyle = cores[i%4]; g.fillRect(i*32, 0, 32, 256); }
+  if(comQuerubins){
+    g.globalAlpha = .55; g.strokeStyle = "#f3d488"; g.lineWidth = 5;
+    for(const x of [128, 384]){ g.beginPath(); g.moveTo(x-70,170); g.quadraticCurveTo(x-60,60,x,90); g.quadraticCurveTo(x+60,60,x+70,170); g.stroke(); g.beginPath(); g.arc(x,120,16,0,7); g.stroke(); }
+    g.globalAlpha = 1;
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(Math.max(1, w/10), 1);
+  return M(0xffffff, {map:t, roughness:.9, side:THREE.DoubleSide});
+}
+
+function caixa(w,h,d,mat,x,y,z, nome){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.position.set(x,y,z);
+  m.castShadow = m.receiveShadow = true; if(nome) m.userData.item = nome; return m;
+}
+const grupos = {}; // item -> Group (para destacar e enquadrar)
+function grupo(nome){ const g = new THREE.Group(); g.userData.item = nome; grupos[nome] = g; scene.add(g); return g; }
+
+// chão
+const chao = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), areia); chao.rotation.x = -Math.PI/2; chao.receiveShadow = true; scene.add(chao);
+const piso = new THREE.Mesh(new THREE.PlaneGeometry(100, 50), M(0xd8bd8a,{roughness:1})); piso.rotation.x = -Math.PI/2; piso.position.y = .02; piso.receiveShadow = true; piso.userData.item = "atrio"; scene.add(piso);
+
+// ---- Átrio: 100 x 50 côvados, cerca de linho de 5 côvados, porta a leste com 20 côvados (Êx 27:9-18)
+const gAtrio = grupo("atrio"); gAtrio.add(piso);
+const X0=-50, X1=50, Z0=-25, Z1=25, HC=5;
+function colunas(x1,z1,x2,z2,n){
+  for(let i=0;i<=n;i++){ const t=i/n, x=x1+(x2-x1)*t, z=z1+(z2-z1)*t;
+    gAtrio.add(caixa(.5,HC,.5, bronze, x,HC/2,z)); gAtrio.add(caixa(.65,.35,.65, prata, x,HC+.1,z)); }
+}
+function cortina(x1,z1,x2,z2,mat){
+  const L = Math.hypot(x2-x1,z2-z1); const m = new THREE.Mesh(new THREE.PlaneGeometry(L, HC-.3), mat);
+  m.position.set((x1+x2)/2, (HC-.3)/2+.15, (z1+z2)/2); m.rotation.y = -Math.atan2(z2-z1, x2-x1); m.castShadow = m.receiveShadow = true; gAtrio.add(m);
+}
+cortina(X0,Z0,X1,Z0,linho); cortina(X0,Z1,X1,Z1,linho); cortina(X0,Z0,X0,Z1,linho);
+cortina(X1,Z0,X1,-10,linho); cortina(X1,10,X1,Z1,linho);
+cortina(X1,-10,X1,10,tecido(20,5,false));   // porta do átrio
+colunas(X0,Z0,X1,Z0,20); colunas(X0,Z1,X1,Z1,20); colunas(X0,Z0,X0,Z1,10); colunas(X1,Z0,X1,Z1,10);
+
+// ---- Altar dos sacrifícios: 5 x 5 x 3 côvados, de bronze, com chifres (Êx 27:1-2)
+const gAltar = grupo("altar");
+gAltar.add(caixa(5,3,5, bronze, 0,1.5,0));
+gAltar.add(caixa(5.3,.25,5.3, M(0x6e4524,{metalness:.5,roughness:.5}), 0,1.9,0));
+for(const [dx,dz] of [[-2.3,-2.3],[2.3,-2.3],[-2.3,2.3],[2.3,2.3]]){ const h = new THREE.Mesh(new THREE.ConeGeometry(.35,.9,8), bronze); h.position.set(dx,3.45,dz); h.castShadow=true; gAltar.add(h); }
+const brasas = new THREE.Mesh(new THREE.BoxGeometry(4,.2,4), M(0x5a1a08,{emissive:0xff5a1a, emissiveIntensity:.9})); brasas.position.y = 3.05; gAltar.add(brasas);
+const luzAltar = new THREE.PointLight(0xff7a2a, 8, 16, 2); luzAltar.position.y = 4; gAltar.add(luzAltar);
+gAltar.position.set(32, 0, 0);
+
+// ---- Bacia de bronze (Êx 30:18)
+const gBacia = grupo("bacia");
+const pe = new THREE.Mesh(new THREE.CylinderGeometry(.5,1.1,1.6,24), bronze); pe.position.y=.8; pe.castShadow=true; gBacia.add(pe);
+const bac = new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.2,1,32,1,true), bronze); bac.position.y=2.1; bac.castShadow=true; gBacia.add(bac);
+const fundoB = new THREE.Mesh(new THREE.CircleGeometry(1.2,32), bronze); fundoB.rotation.x=-Math.PI/2; fundoB.position.y=1.62; gBacia.add(fundoB);
+const agua = new THREE.Mesh(new THREE.CircleGeometry(1.7,32), M(0x4aa3d8,{metalness:.2,roughness:.08,transparent:true,opacity:.85})); agua.rotation.x=-Math.PI/2; agua.position.y=2.45; gBacia.add(agua);
+gBacia.position.set(20, 0, 0);
+
+// ---- Tabernáculo: 30 x 10 x 10 côvados; lugar santo 20, santíssimo 10 (Êx 26)
+const TX0=-40, TX1=-10, TZ=5, TH=10, XVEU=-30;
+const gTenda = grupo("tenda");
+const tabuas = M(0xd2a23a,{metalness:.75, roughness:.35});   // tábuas cobertas de ouro
+const parN = caixa(30,TH,.5, tabuas, (TX0+TX1)/2, TH/2, -TZ); const parS = caixa(30,TH,.5, tabuas, (TX0+TX1)/2, TH/2, TZ);
+const parO = caixa(.5,TH,10.5, tabuas, TX0, TH/2, 0);
+[parN,parS,parO].forEach(m=>{ m.userData.item="tenda"; gTenda.add(m); });
+// coberturas (peles) — o "teto" que pode ser aberto
+const gTeto = new THREE.Group(); gTenda.add(gTeto);
+const pele = M(0x6b3b22,{roughness:.95, side:THREE.DoubleSide}), peleV = M(0x8e2b22,{roughness:.95, side:THREE.DoubleSide});
+const teto = new THREE.Mesh(new THREE.BoxGeometry(31.5,.3,12.5), pele); teto.position.set((TX0+TX1)/2, TH+.15, 0); teto.castShadow=true; teto.userData.item="tenda"; gTeto.add(teto);
+for(const s of [-1,1]){ const aba = new THREE.Mesh(new THREE.PlaneGeometry(31.5, TH-1), peleV); aba.position.set((TX0+TX1)/2, TH/2+.5, s*(TZ+.45)); aba.castShadow = true; aba.userData.item="tenda"; gTeto.add(aba); }
+const abaO = new THREE.Mesh(new THREE.PlaneGeometry(12.5, TH-1), peleV); abaO.rotation.y=Math.PI/2; abaO.position.set(TX0-.45, TH/2+.5, 0); abaO.userData.item="tenda"; gTeto.add(abaO);
+// colunas e cortina da entrada (leste)
+for(const z of [-4.2,-2.1,0,2.1,4.2]) gTenda.add(caixa(.4,TH,.4, ouro, TX1, TH/2, z));
+const porta = new THREE.Mesh(new THREE.PlaneGeometry(10, TH), tecido(10,10,false)); porta.rotation.y = Math.PI/2; porta.position.set(TX1+.25, TH/2, 0); porta.userData.item="tenda"; gTenda.add(porta);
+// piso interno
+const pisoT = new THREE.Mesh(new THREE.PlaneGeometry(30,10), M(0xb08a55,{roughness:1})); pisoT.rotation.x=-Math.PI/2; pisoT.position.set((TX0+TX1)/2,.04,0); pisoT.receiveShadow=true; gTenda.add(pisoT);
+
+// ---- Véu com querubins (Êx 26:31-33)
+const gVeu = grupo("veu");
+const veu = new THREE.Mesh(new THREE.PlaneGeometry(10, TH), tecido(10,10,true)); veu.rotation.y = Math.PI/2; veu.position.set(XVEU, TH/2, 0); veu.receiveShadow = true; gVeu.add(veu);
+for(const z of [-3.75,-1.25,1.25,3.75]) gVeu.add(caixa(.35,TH,.35, ouro, XVEU, TH/2, z));
+
+// ---- Mesa dos pães: à direita de quem entra (norte), 2 x 1 x 1,5 côvados, 12 pães (Êx 25:23-30; Lv 24:5-6)
+const gMesa = grupo("mesa");
+gMesa.add(caixa(2,.15,1, ouro, 0,1.5,0));
+for(const [dx,dz] of [[-.9,-.4],[.9,-.4],[-.9,.4],[.9,.4]]) gMesa.add(caixa(.1,1.45,.1, ouro, dx,.72,dz));
+const paoM = M(0xd9a35f,{roughness:.9});
+for(const dx of [-.5,.5]) for(let k=0;k<6;k++){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.11,20), paoM); p.position.set(dx, 1.64+k*.12, 0); p.castShadow=true; gMesa.add(p); }
+gMesa.position.set(-17, 0, -3);
+
+// ---- Candelabro de ouro com sete lâmpadas: à esquerda (sul) (Êx 25:31-37)
+const gCand = grupo("candelabro");
+const haste = new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,2.2,12), ouro); haste.position.y = 1.4; gCand.add(haste);
+const base = new THREE.Mesh(new THREE.CylinderGeometry(.25,.45,.35,16), ouro); base.position.y = .18; gCand.add(base);
+const chamaM = new THREE.MeshBasicMaterial({color:0xffd27a});
+const chamas = [];
+for(let k=-3;k<=3;k++){
+  const x = k*.33; let topo = 2.55;
+  if(k!==0){
+    const r = Math.abs(k)*.33;
+    const arco = new THREE.Mesh(new THREE.TorusGeometry(r, .045, 8, 24, Math.PI), ouro); arco.rotation.z = Math.PI; arco.position.set(0, topo, 0);
+    if(k>0) gCand.add(arco);
+  }
+  const copo = new THREE.Mesh(new THREE.CylinderGeometry(.09,.05,.14,10), ouro); copo.position.set(x, topo, 0); gCand.add(copo);
+  const ch = new THREE.Mesh(new THREE.ConeGeometry(.05,.18,8), chamaM); ch.position.set(x, topo+.16, 0); gCand.add(ch); chamas.push(ch);
+}
+const luzCand = new THREE.PointLight(0xffc760, 14, 14, 2); luzCand.position.set(0, 2.9, 0); gCand.add(luzCand);
+gCand.rotation.y = Math.PI/2; gCand.position.set(-17, 0, 3.2);
+
+// ---- Altar de incenso: diante do véu, 1 x 1 x 2 côvados, de ouro (Êx 30:1-3)
+const gInc = grupo("incenso");
+gInc.add(caixa(1,2,1, ouro, 0,1,0));
+for(const [dx,dz] of [[-.42,-.42],[.42,-.42],[-.42,.42],[.42,.42]]){ const h = new THREE.Mesh(new THREE.ConeGeometry(.1,.25,6), ouro); h.position.set(dx,2.12,dz); gInc.add(h); }
+const fumacaM = new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.25, depthWrite:false});
+const fumaca = []; for(let k=0;k<10;k++){ const s = new THREE.Mesh(new THREE.SphereGeometry(.18,10,8), fumacaM.clone()); s.userData.t = k/10; gInc.add(s); fumaca.push(s); }
+gInc.position.set(-27.5, 0, 0);
+
+// ---- Arca da aliança com o propiciatório e dois querubins (Êx 25:10-22)
+const gArca = grupo("arca");
+gArca.add(caixa(2.5,1.5,1.5, ouro, 0,.95,0));
+gArca.add(caixa(2.6,.12,1.6, ouro, 0,1.76,0));
+for(const dz of [-.82,.82]) gArca.add(caixa(3.6,.08,.08, ouro, 0,.7,dz));   // varas
+for(const s of [-1,1]){
+  const q = new THREE.Group();
+  const corpo = new THREE.Mesh(new THREE.CylinderGeometry(.14,.22,.75,10), ouro); corpo.position.y = .38; q.add(corpo);
+  const cab = new THREE.Mesh(new THREE.SphereGeometry(.15,12,10), ouro); cab.position.set(-s*.08,.86,0); q.add(cab);
+  const asa = new THREE.Shape(); asa.moveTo(0,0); asa.quadraticCurveTo(.5,.55,1.12,.35); asa.quadraticCurveTo(.6,.1,0,0);
+  for(const dz of [-.18,.18]){ const a = new THREE.Mesh(new THREE.ShapeGeometry(asa), M(0xe0b44a,{metalness:.8,roughness:.3,side:THREE.DoubleSide})); a.position.set(0,.6,dz); a.rotation.y = s>0 ? Math.PI : 0; a.scale.set(1, 1, 1); q.add(a); }
+  q.position.set(s*1.05, 1.82, 0); gArca.add(q);
+}
+const gloria = new THREE.PointLight(0xfff4c8, 22, 12, 2); gloria.position.set(0, 3.2, 0); gArca.add(gloria);
+const halo = new THREE.Mesh(new THREE.SphereGeometry(.9, 24, 16), new THREE.MeshBasicMaterial({color:0xfff2c0, transparent:true, opacity:.22, depthWrite:false})); halo.position.y = 2.9; gArca.add(halo);
+gArca.position.set(-35, 0, 0); gArca.rotation.y = Math.PI/2;
+
+// ---------- Câmera / vistas ----------
+const VISTAS = {
+  geral:{pos:[62, 62, 74], alvo:[-2, 0, 0]},
+  atrio:{pos:[46, 8, 18], alvo:[22, 2, 0]},
+  santo:{pos:[-4, 12.5, 0.01], alvo:[-21, 1, 0], dentro:true},
+  santissimo:{pos:[-28, 5.2, 0.01], alvo:[-35.5, 1.4, 0], dentro:true}
+};
+let anim = null;
+// em tela de pé (celular) a câmera precisa ficar mais longe para caber o mesmo
+function ajusta(pos, alvo){
+  const f = camera.aspect < 1 ? Math.min(1.55, 1/camera.aspect*0.7) : 1;
+  if(Math.abs(alvo[0]) > 15 && pos[1] < 9) return new THREE.Vector3(...pos);   // vistas de dentro: não afasta
+  const a = new THREE.Vector3(...alvo), p = new THREE.Vector3(...pos);
+  return p.sub(a).multiplyScalar(f).add(a);
+}
+function voar(pos, alvo, ms=1100, semAjuste){
+  const p0 = camera.position.clone(), a0 = controls.target.clone(), p1 = semAjuste ? new THREE.Vector3(...pos) : ajusta(pos, alvo), a1 = new THREE.Vector3(...alvo), t0 = performance.now();
+  anim = t=>{ let k = Math.min(1,(t-t0)/ms); k = k<.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2; camera.position.lerpVectors(p0,p1,k); controls.target.lerpVectors(a0,a1,k); if(k>=1) anim=null; };
+}
+
+
+// o véu fica transparente quando se olha para o lugar santíssimo
+function veuTransp(t){ veu.material.transparent = true; veu.material.opacity = t ? .18 : 1; veu.material.depthWrite = !t; veu.material.needsUpdate = true; }
+// teto aberto/fechado
+let aberto = false;
+const bDentro = document.getElementById("b-dentro");
+function abrir(v){ aberto = v; gTeto.visible = !v; parS.visible = !v; porta.visible = !v; if(!v) veu.material.opacity = 1; bDentro.textContent = v ? TXT.fora : TXT.dentro; bDentro.classList.toggle("on", v); }
+
+// botões de vistas e itens
+const vistasEl = document.getElementById("vistas");
+Object.entries(TXT.vistas).forEach(([k,rot])=>{
+  const b = document.createElement("button"); b.textContent = rot;
+  b.onclick = ()=>{ const v = VISTAS[k]; if(v.dentro) abrir(true); veuTransp(k==="santissimo"); voar(v.pos, v.alvo); fecharCard(); };
+  vistasEl.appendChild(b);
+});
+const ORDEM = ["altar","bacia","mesa","candelabro","incenso","veu","arca","tenda","atrio"];
+const itensEl = document.getElementById("itens");
+ORDEM.forEach(k=>{ const b = document.createElement("button"); b.textContent = TXT.itens[k][0]; b.onclick = ()=>mostrar(k, true); itensEl.appendChild(b); });
+
+// cartão de informação
+const card = document.getElementById("card");
+function mostrar(k, enquadrar){
+  const [tit, txt] = TXT.itens[k];
+  document.getElementById("card-tit").textContent = tit;
+  document.getElementById("card-txt").textContent = txt;
+  document.getElementById("card-onde").textContent = TXT.onde[ONDE[k]] || "";
+  card.classList.add("aberto"); card.scrollTop = 0;
+  destacar(k);
+  if(enquadrar){
+    const g = grupos[k]; const c = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
+    const dentro = ["mesa","candelabro","incenso","veu","arca"].includes(k);
+    if(dentro) abrir(true);
+    veuTransp(k==="arca");
+    const dist = k==="atrio" ? 60 : k==="tenda" ? 30 : k==="arca" ? 8 : dentro ? 6.5 : 13;
+    const dir = k==="arca" ? new THREE.Vector3(1,.75,.55) : k==="veu" ? new THREE.Vector3(1,.45,.2) : k==="tenda" ? new THREE.Vector3(.8,.6,1) : new THREE.Vector3(1,.65,.8);
+    const pos = c.clone().add(dir.normalize().multiplyScalar(dist));
+    if(k==="mesa"||k==="candelabro"){ pos.set(c.x+5.5, 4.2, k==="mesa" ? 1.5 : -1.5); }
+    const desce = innerHeight > innerWidth ? (dentro ? 1.2 : 2.5) : 0;   // deixa o objeto acima do cartão
+    voar(pos.toArray(), [c.x, Math.max(1, c.y*.8) - desce, c.z]);
+  }
+}
+function fecharCard(){ card.classList.remove("aberto"); destacar(null); }
+document.getElementById("card-x").onclick = fecharCard;
+
+let destacado = null;
+function destacar(k){
+  if(destacado){ destacado.traverse(o=>{ if(o.isMesh && o.userData.emi0!==undefined){ o.material.emissive.setHex(o.userData.emi0); o.material.emissiveIntensity = o.userData.emiI0; } }); }
+  destacado = k && k!=="atrio" && k!=="tenda" ? grupos[k] : null;
+  if(destacado){ destacado.traverse(o=>{ if(o.isMesh && o.material && o.material.emissive){ if(o.userData.emi0===undefined){ o.material = o.material.clone(); o.userData.emi0 = o.material.emissive.getHex(); o.userData.emiI0 = o.material.emissiveIntensity; } o.material.emissive.setHex(0x8a6a10); o.material.emissiveIntensity = .55; } }); }
+}
+
+// toque para escolher um item
+const ray = new THREE.Raycaster(), pt = new THREE.Vector2();
+let inicio = null;
+canvas.addEventListener("pointerdown", e=>{ inicio = [e.clientX, e.clientY, performance.now()]; });
+canvas.addEventListener("pointerup", e=>{
+  if(!inicio) return; const [x,y,t] = inicio; inicio = null;
+  if(Math.hypot(e.clientX-x, e.clientY-y) > 8 || performance.now()-t > 500) return;   // foi arrasto, não toque
+  const r = canvas.getBoundingClientRect(); pt.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(pt, camera);
+  const alvos = []; scene.traverse(o=>{ if(o.isMesh && o.visible) alvos.push(o); });
+  for(const h of ray.intersectObjects(alvos, false)){
+    let o = h.object, k = null; while(o){ if(o.userData && o.userData.item){ k = o.userData.item; break; } o = o.parent; }
+    if(!k) continue;
+    if(!visivel(h.object)) continue;
+    mostrar(k, false); return;
+  }
+  fecharCard();
+});
+function visivel(o){ while(o){ if(!o.visible) return false; o = o.parent; } return true; }
+
+// rótulos flutuantes (só na visão de longe)
+const rotEl = document.getElementById("rotulos"); const rotulos = {};
+["altar","bacia","tenda"].forEach(k=>{ const d = document.createElement("div"); d.className = "rotulo"; d.textContent = TXT.itens[k][0]; rotEl.appendChild(d); rotulos[k] = d; });
+const v3 = new THREE.Vector3();
+function atualizarRotulos(){
+  const longe = !aberto && camera.position.distanceTo(controls.target) > 35 && !card.classList.contains("aberto");
+  for(const k in rotulos){
+    const g = grupos[k]; new THREE.Box3().setFromObject(g).getCenter(v3); v3.y = k==="tenda" ? TH+2 : 4.5;
+    v3.project(camera); const d = rotulos[k];
+    if(!longe || v3.z>1){ d.style.opacity = 0; continue; }
+    d.style.opacity = 1; d.style.left = ((v3.x+1)/2*innerWidth)+"px"; d.style.top = ((1-v3.y)/2*innerHeight)+"px";
+  }
+}
+
+// textos da interface
+document.title = TXT.titulo;
+document.getElementById("titulo").textContent = "✦ " + TXT.titulo;
+document.getElementById("dica").textContent = TXT.dica;
+document.getElementById("nota").textContent = TXT.nota;
+abrir(false);
+setTimeout(()=>{ document.getElementById("dica").style.opacity = 0; }, 6000);
+document.getElementById("b-fechar").onclick = ()=>{
+  if(window.parent && window.parent !== window){ window.parent.postMessage({tipo:"fechar-3d"}, "*"); }
+  else history.length > 1 ? history.back() : (location.href = "../index.html#/licao/13");
+};
+bDentro.onclick = ()=>abrir(!aberto);
+
+// ---------- Laço ----------
+function tamanho(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.fov = w<h ? 62 : 45; camera.updateProjectionMatrix(); }
+addEventListener("resize", tamanho); tamanho();
+camera.position.copy(ajusta(VISTAS.geral.pos, VISTAS.geral.alvo)); controls.target.set(...VISTAS.geral.alvo);
+const relogio = new THREE.Clock();
+function quadro(t){
+  const dt = relogio.getDelta(), s = relogio.elapsedTime;
+  if(anim) anim(t);
+  controls.update();
+  chamas.forEach((c,i)=>{ c.scale.y = 1 + .25*Math.sin(s*9 + i*1.7); });
+  luzCand.intensity = 13 + Math.sin(s*7)*1.2;
+  luzAltar.intensity = 7.5 + Math.sin(s*5.3)*1.5;
+  fumaca.forEach(f=>{ f.userData.t = (f.userData.t + dt*.18) % 1; const k = f.userData.t; f.position.set(Math.sin(k*9+s)*.12, 2.25 + k*3.2, Math.cos(k*7)*.1); f.scale.setScalar(.6 + k*1.6); f.material.opacity = .28*(1-k); });
+  halo.scale.setScalar(1 + .06*Math.sin(s*2));
+  renderer.render(scene, camera);
+  atualizarRotulos();
+  requestAnimationFrame(quadro);
+}
+document.getElementById("carregando").remove();
+requestAnimationFrame(quadro);
+</script>
+</body>
+</html>

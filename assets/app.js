@@ -623,6 +623,23 @@
     sincronizando = false;
   }
 
+  // ---------------- Modelos 3D (abrem em tela cheia por cima do estudo) ----------------
+  const MODELOS_3D = { 13: [{q:2, id:"santuario", rotulo:"Ver o santuário em 3D"}, {q:4, id:"santuario", rotulo:"Ver os móveis do santuário em 3D"}] };
+  function abrir3D(id){
+    const fundo = document.createElement("div");
+    fundo.className = "modal-fundo tela-3d";
+    fundo.innerHTML = `<iframe src="3d/${id}.html?lang=${window.LANG==="en"?"en":"pt"}&v=${VERSAO_APP}" title="3D" allow="fullscreen"></iframe>`;
+    document.body.appendChild(fundo);
+    let fechado = false;
+    const fechar = ()=>{ if(fechado) return; fechado = true; fundo.remove(); removeEventListener("message", msg); removeEventListener("popstate", pop); };
+    const msg = e=>{ if(e.data && e.data.tipo==="fechar-3d"){ fechar(); try{ history.back(); }catch(_){} } };
+    const pop = ()=>fechar();
+    addEventListener("message", msg);
+    try{ history.pushState({janela3d:1}, ""); }catch(_){}
+    addEventListener("popstate", pop);
+  }
+  document.addEventListener("click", e=>{ const b = e.target.closest("[data-abrir3d]"); if(b){ e.preventDefault(); abrir3D(b.dataset.abrir3d); } });
+
   // ---------------- Painel ----------------
   function telaPainel(){
     setTimeout(()=>sincronizar(), 50);
@@ -640,6 +657,7 @@
         }).join("")}
       </div>
       <a class="item-licao item-recursos" href="#/recursos" style="margin-top:10px"><span class="num">❖</span><span class="tit">Diagramas e recursos adicionais<small>Diagramas, tabelas e quadros do caderno</small></span><span class="st">9 páginas</span></a>
+      <a class="item-licao item-recursos" href="#" data-abrir3d="santuario" style="margin-top:10px"><span class="num">🧊</span><span class="tit">${T("🧊 Santuário em 3D").replace("🧊 ","")}<small>${T("Modelo interativo: gire, aproxime e toque nos móveis")}</small></span><span class="st">3D</span></a>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
         <button class="btn btn-sec" id="pdf-todas">📄 Baixar todas as minhas lições (PDF)</button>
         ${CFG.WHATSAPP_INSTRUTOR?`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${CFG.WHATSAPP_INSTRUTOR}?text=${encodeURIComponent("Olá! Estou fazendo o estudo Apocalipse: Revelações de Esperança e gostaria de conversar com um instrutor.")}">💬 Falar com um instrutor</a>`:""}
@@ -843,6 +861,7 @@
             <div class="coment ${sempre||ok?"":"oculto"}" id="c${q.n}"><div class="acoes-com"><button class="btn btn-sec btn-peq" data-ouvir="c${q.n}">🔊 Ouvir comentário</button>${selVel()}</div>${q.comentario.map(p=>`<p>${comPaginas(comCitacoes(esc(p)))}</p>`).join("")}</div>
             <div class="acoes-p">
               ${sempre?"":`<button class="btn btn-sec btn-peq ${ok?"oculto":""}" data-vercom="${q.n}">💬 Ver comentário</button>`}
+              ${(MODELOS_3D[n]||[]).filter(m=>m.q===q.n).map(m=>`<button class="btn btn-3d btn-peq" data-abrir3d="${m.id}">🧊 ${T(m.rotulo)}</button>`).join("")}
             </div>
           </article>`;
         }).join("")}
