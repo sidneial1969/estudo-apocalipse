@@ -758,8 +758,8 @@
   }
   // Só permite marcar várias quando a pergunta pede ("Marque/Assinale as alternativas corretas", "duas características"…)
   function variasRespostas(q){
-    if(/a alternativa correta/i.test(q.instrucao||"")) return false;
-    return /alternativas corretas|marque as|assinale as/i.test(q.instrucao||"") || /\bquais são (as )?(duas|três|quatro)\b/i.test(q.pergunta);
+    if(/a alternativa correta|the correct alternative\b(?!s)/i.test(q.instrucao||"")) return false;
+    return /alternativas corretas|marque as|assinale as|correct alternatives/i.test(q.instrucao||"") || /\bquais são (as )?(duas|três|quatro)\b|\bwhat are (the )?(two|three|four)\b/i.test(q.pergunta);
   }
   function htmlResposta(q, R){ return q.partes.map((pt,i)=>htmlParte(q, pt, i, (R||{})[chave(q,i)])).join(""); }
   function enunciado(q){ return esc(q.pergunta) + ` <button class="ref" data-ref="${esc(q.ref)}">${ICONE_LIVRO}${esc(q.ref)}</button>` + (q.instrucao?` <b class="instr">${esc(q.instrucao)}</b>`:""); }

@@ -937,7 +937,7 @@ window.CURSO = {
           "n": 3,
           "pergunta": "Como Cristo voltará?",
           "ref": "Mateus 24:30, 31",
-          "instrucao": "Marque as alternativas corretas.",
+          "instrucao": "Marque a alternativa correta.",
           "partes": [
             {
               "tipo": "opcoes",
