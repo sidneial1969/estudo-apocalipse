@@ -164,17 +164,15 @@ iniciar({
     gS.rotation.y = 0;
     const SELO_LIVRE = new THREE.Vector3(1.2, YT + 1.2, 3.2), SELO_ALVO = new THREE.Vector3(-(TW/2 + GAP/2) + 1.9, yQ + .3, .55);
     gS.scale.setScalar(.62); gS.position.copy(SELO_LIVRE);
-    // marca deixada pelo selo no quarto mandamento: impressão em tinta vermelha, presa à própria tábua
+    // marca deixada pelo selo no quarto mandamento: impressão dourada, brilhante e suave, presa à própria tábua
     const cm = document.createElement("canvas"); cm.width = cm.height = 512; const gm = cm.getContext("2d");
-    gm.strokeStyle = gm.fillStyle = "#8f1d1d"; gm.lineWidth = 14; gm.beginPath(); gm.arc(256,256,238,0,7); gm.stroke();
+    const dg = gm.createLinearGradient(0,0,512,512); dg.addColorStop(0,"#f0c75a"); dg.addColorStop(.5,"#b8861f"); dg.addColorStop(1,"#e8b94a"); gm.strokeStyle = gm.fillStyle = dg; gm.shadowColor = "rgba(255,200,80,.85)"; gm.shadowBlur = 14; gm.lineWidth = 14; gm.beginPath(); gm.arc(256,256,238,0,7); gm.stroke();
     gm.lineWidth = 7; gm.beginPath(); gm.arc(256,256,158,0,7); gm.stroke();
     gm.textAlign = "center"; gm.textBaseline = "middle";
     [0,1,2].forEach(i=>{ const a = -Math.PI/2 + i*2*Math.PI/3; gm.save(); gm.translate(256 + Math.cos(a)*198, 256 + Math.sin(a)*198); gm.rotate(a + Math.PI/2); gm.font = "bold 34px system-ui, sans-serif"; gm.fillText(SELO[i*2], 0, 0); gm.restore(); });
     gm.font = "bold 30px Georgia, serif"; [0,1,2].forEach(i=>gm.fillText(SELO[i*2+1], 256, 196 + i*60));
-    // falhas da tinta, como num carimbo de verdade
-    gm.globalCompositeOperation = "destination-out"; for(let i=0;i<500;i++){ gm.fillStyle = `rgba(0,0,0,${Math.random()*.5})`; gm.fillRect(Math.random()*512, Math.random()*512, 3, 3); }
     const tm = new THREE.CanvasTexture(cm); tm.colorSpace = THREE.SRGBColorSpace; tm.anisotropy = 8;
-    const marca = new THREE.Mesh(new THREE.CircleGeometry(1.05, 64), new THREE.MeshBasicMaterial({map:tm, transparent:true, opacity:0, depthWrite:false}));
+    const marca = new THREE.Mesh(new THREE.CircleGeometry(1.05, 64), new THREE.MeshBasicMaterial({map:tm, transparent:true, opacity:0, depthWrite:false, blending:THREE.NormalBlending}));
     marca.position.set(1.9, yQ - YT + .3, TD + .16); marca.renderOrder = 3;
     tabuaEsq.add(marca);
     R.marca = marca;
@@ -228,7 +226,7 @@ iniciar({
         if(selando){ tSelo += dt; }
         // ida (0–1,4 s), carimbo (1,4–2,2 s) e volta (2,2–3,6 s)
         let k = 0;
-        if(selando){ k = tSelo<1.4 ? tSelo/1.4 : tSelo<2.2 ? 1 : tSelo<3.6 ? 1-(tSelo-2.2)/1.4 : 0; if(tSelo>=1.45) R.marca.material.opacity = Math.min(1, R.marca.material.opacity + dt*4); if(tSelo>=3.6) selando = 0; }
+        if(selando){ k = tSelo<1.4 ? tSelo/1.4 : tSelo<2.2 ? 1 : tSelo<3.6 ? 1-(tSelo-2.2)/1.4 : 0; if(tSelo>=1.45) R.marca.material.opacity = Math.min(.72 + .12*Math.sin(s*2), R.marca.material.opacity + dt*3); if(tSelo>=3.6) selando = 0; }
         const ease = k<.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2;
         const encosta = (selando && tSelo>1.4 && tSelo<2.2) ? .12 : .45;
         R.gS.position.lerpVectors(R.SELO_LIVRE, R.SELO_ALVO.clone().add(new THREE.Vector3(0,0,encosta)), ease);
