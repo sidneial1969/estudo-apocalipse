@@ -13,7 +13,7 @@ const out = {};
 for(const [lang, C] of [["pt", window.CURSO], ["en", window.CURSO_EN]]){
   out[lang] = {};
   for(const [k, it] of Object.entries(cfg.itens)){
-    out[lang][k] = [it.nome[lang], ...it.partes.map(p=>corte(com(C, p.q), p.ini && p.ini[lang], p.fim && p.fim[lang]))];
+    out[lang][k] = [it.nome[lang], ...it.partes.map(p=> p.txt ? p.txt[lang] : corte(com(C, p.q), p.ini && p.ini[lang], p.fim && p.fim[lang]))];
   }
 }
 fs.writeFileSync(cfg.saida, `/* Trechos literais dos comentários da Lição ${cfg.licao} (gerado por ferramentas/textos_3d.js) */\nwindow.${cfg.variavel} = ` + JSON.stringify(out, null, 1) + ";\n");

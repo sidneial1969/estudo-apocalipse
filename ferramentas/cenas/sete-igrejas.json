@@ -1,0 +1,153 @@
+{
+ "licao": 3,
+ "saida": "3d/sete-igrejas-textos.js",
+ "variavel": "TEXTOS_SI",
+ "itens": {
+  "estrada": {
+   "nome": {
+    "pt": "A estrada das sete igrejas",
+    "en": "The road of the seven churches"
+   },
+   "partes": [
+    {
+     "q": 1,
+     "ini": null,
+     "fim": null
+    }
+   ]
+  },
+  "patmos": {
+   "nome": {
+    "pt": "A ilha de Patmos",
+    "en": "The island of Patmos"
+   },
+   "partes": [
+    {
+     "txt": {
+      "pt": "“Eu, João, (que também sou vosso irmão, e companheiro na aflição, e no Reino, e na paciência de Jesus Cristo), estava na ilha chamada Patmos, por causa da palavra de Deus, e por causa do testemunho de Jesus Cristo” (Ap 1:9).",
+      "en": "“I John, who also am your brother, and companion in tribulation, and in the kingdom and patience of Jesus Christ, was in the isle that is called Patmos, for the word of God, and for the testimony of Jesus Christ” (Rev. 1:9)."
+     }
+    },
+    {
+     "txt": {
+      "pt": "“O que tu estás vendo, escreve em um livro, e envia às sete igrejas: a Éfeso, e a Esmirna, e a Pérgamo, e a Tiatira, e a Sardes, e a Filadélfia, e a Laodiceia” (Ap 1:11).",
+      "en": "“What thou seest, write in a book, and send it unto the seven churches which are in Asia; unto Ephesus, and unto Smyrna, and unto Pergamos, and unto Thyatira, and unto Sardis, and unto Philadelphia, and unto Laodicea” (Rev. 1:11)."
+     }
+    }
+   ]
+  },
+  "efeso": {
+   "nome": {
+    "pt": "Éfeso",
+    "en": "Ephesus"
+   },
+   "partes": [
+    {
+     "txt": {
+      "pt": "Era dos apóstolos (31–100).",
+      "en": "Era of the apostles (31–100)."
+     }
+    }
+   ]
+  },
+  "esmirna": {
+   "nome": {
+    "pt": "Esmirna",
+    "en": "Smyrna"
+   },
+   "partes": [
+    {
+     "txt": {
+      "pt": "Era das perseguições (100–313).",
+      "en": "Era of persecutions (100–313)."
+     }
+    },
+    {
+     "q": 3,
+     "ini": null,
+     "fim": null
+    }
+   ]
+  },
+  "pergamo": {
+   "nome": {
+    "pt": "Pérgamo",
+    "en": "Pergamos"
+   },
+   "partes": [
+    {
+     "txt": {
+      "pt": "Era da apostasia (313–538).",
+      "en": "Era of apostasy (313–538)."
+     }
+    }
+   ]
+  },
+  "tiatira": {
+   "nome": {
+    "pt": "Tiatira",
+    "en": "Thyatira"
+   },
+   "partes": [
+    {
+     "txt": {
+      "pt": "Era das trevas (538–1517).",
+      "en": "Era of darkness (538–1517)."
+     }
+    },
+    {
+     "q": 4,
+     "ini": null,
+     "fim": null
+    }
+   ]
+  },
+  "sardes": {
+   "nome": {
+    "pt": "Sardes",
+    "en": "Sardis"
+   },
+   "partes": [
+    {
+     "txt": {
+      "pt": "Era da Reforma (1517–1755).",
+      "en": "Era of the Reformation (1517–1755)."
+     }
+    }
+   ]
+  },
+  "filadelfia": {
+   "nome": {
+    "pt": "Filadélfia",
+    "en": "Philadelphia"
+   },
+   "partes": [
+    {
+     "txt": {
+      "pt": "Era dos reavivamentos (1755–1844).",
+      "en": "Era of revivals (1755–1844)."
+     }
+    }
+   ]
+  },
+  "laodiceia": {
+   "nome": {
+    "pt": "Laodiceia",
+    "en": "Laodicea"
+   },
+   "partes": [
+    {
+     "txt": {
+      "pt": "Era do juízo e da preparação para a segunda vinda (1844–segunda vinda).",
+      "en": "Era of judgment and of preparation for the second coming (1844–second coming)."
+     }
+    },
+    {
+     "q": 5,
+     "ini": null,
+     "fim": null
+    }
+   ]
+  }
+ }
+}

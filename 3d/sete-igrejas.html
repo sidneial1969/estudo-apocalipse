@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>As sete igrejas em 3D</title>
+<script src="sete-igrejas-textos.js"></script>
+<script src="sete-igrejas-textos-biblia.js"></script>
+</head>
+<body>
+<script src="carregando.js"></script>
+<script type="module">
+import { iniciar, THREE, EN } from "./motor.js";
+
+const textos = {
+  pt:{ titulo:"As sete igrejas", nota:"Mapa artístico simplificado da província da Ásia (atual Turquia), para fins de estudo (Ap 1–3).",
+       dica:"Toque nas cidades, na estrada e na ilha de Patmos",
+       vistas:{geral:"Visão geral", patmos:"Patmos", estrada:"A estrada", laodiceia:"Laodiceia"},
+       onde:{}, itens: TEXTOS_SI.pt },
+  en:{ titulo:"The seven churches", nota:"Simplified artistic map of the province of Asia (modern Turkey), for study purposes (Rev. 1–3).",
+       dica:"Tap the cities, the road, and the island of Patmos",
+       vistas:{geral:"Overview", patmos:"Patmos", estrada:"The road", laodiceia:"Laodicea"},
+       onde:{}, itens: TEXTOS_SI.en }
+};
+
+// coordenadas aproximadas (longitude, latitude)
+const CIDADES = [["efeso",27.34,37.94],["esmirna",27.14,38.42],["pergamo",27.18,39.13],["tiatira",27.84,38.92],["sardes",28.04,38.49],["filadelfia",28.52,38.35],["laodiceia",29.11,37.84]];
+const PATMOS = [26.55, 37.31];
+const K = 14, LON0 = 27.8, LAT0 = 38.2;
+const xy = (lon, lat) => [(lon - LON0)*K*Math.cos(38.2*Math.PI/180), -(lat - LAT0)*K];
+// costa do mar Egeu (simplificada) — a terra fica a leste desta linha
+const COSTA = [[26.6,41.5],[26.75,40.6],[26.9,39.5],[26.65,39.3],[26.95,38.95],[26.7,38.7],[26.3,38.6],[26.35,38.3],[26.75,38.35],[27.05,38.45],[26.9,38.2],[26.5,38.05],[26.85,37.95],[27.25,37.95],[27.05,37.7],[27.3,37.45],[27.55,37.25],[28.0,37.05],[28.4,36.75],[29.0,36.6],[29.6,36.2],[33,36.2],[33,41.5]].map(([lo,la])=>xy(lo,la));
+function naTerra(x, z){ let d = false; for(let i=0,j=COSTA.length-1;i<COSTA.length;j=i++){ const [xi,zi]=COSTA[i],[xj,zj]=COSTA[j]; if(((zi>z)!==(zj>z)) && (x < (xj-xi)*(z-zi)/(zj-zi)+xi)) d = !d; } return d; }
+function distCosta(x, z){ let m = 1e9; for(let i=0;i<COSTA.length-1;i++){ const [ax,az]=COSTA[i],[bx,bz]=COSTA[i+1]; const dx=bx-ax, dz=bz-az, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz))); m = Math.min(m, Math.hypot(x-ax-t*dx, z-az-t*dz)); } return m; }
+// relevo suave (soma de senos) — montanhas no interior, vales junto às cidades
+const ruido = (x,z) => Math.sin(x*.35+1.3)*Math.cos(z*.31-.7)*.9 + Math.sin(x*.9-z*.6)*.35 + Math.cos(x*.17+z*.23)*1.2 + Math.sin(x*1.7+z*1.3)*.12;
+function altura(x, z){
+  if(!naTerra(x, z)) return -.6;
+  const c = Math.min(1, distCosta(x, z)/2.2);
+  let h = (1.4 + ruido(x, z)) * 1.2 * c;
+  for(const [, lo, la] of CIDADES){ const [cx, cz] = xy(lo, la); const d = Math.hypot(x-cx, z-cz); h = h*(1 - Math.exp(-d*d/3)*.75); }
+  return Math.max(.08, h);
+}
+const ilha = (x, z) => { const [px, pz] = xy(...PATMOS); const d = Math.hypot((x-px)*1.6, z-pz); return d < 1.1 ? .5*(1-d/1.1) + .06 : null; };
+
+iniciar({
+  textos,
+  ordem:["estrada","patmos","efeso","esmirna","pergamo","tiatira","sardes","filadelfia","laodiceia"],
+  semDestaque:["estrada"],
+  controles:{maxDistance:120, minDistance:3},
+  exposicao:1.0, intensidadeAmbiente:.5,
+  vistas:{
+    geral:{pos:[0, 30, 25], alvo:[0, 0, 0]},
+    patmos:{pos:[-6, 7, 18], alvo:[-12, 0, 12], perto:true},
+    estrada:{pos:[-18, 9, 12], alvo:[-3, 1, -2], perto:true},
+    laodiceia:{pos:[12, 6, 12], alvo:[10, 1, 5], perto:true}
+  },
+  focos:Object.fromEntries([...CIDADES.map(([k])=>[k,{dist:10, dir:[.3,.75,1], desce:2.4, perto:true}]), ["patmos",{dist:9, dir:[.4,.7,1], desce:1.4, perto:true}], ["estrada",{alvo:[-2,0,-1], dist:38, dir:[.15,1,.8], desce:4}]]),
+  montar(ctx){
+    const {scene, M, grupo, caixa} = ctx;
+    scene.background = new THREE.Color(0xcfe3f2);
+    scene.fog = new THREE.Fog(0xcfe3f2, 60, 160);
+    scene.add(new THREE.HemisphereLight(0xf2f8ff, 0x6f6040, .8));
+    const sol = new THREE.DirectionalLight(0xfff0d8, 2.2); sol.position.set(20, 40, 25); sol.castShadow = true;
+    sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, {left:-35, right:35, top:30, bottom:-30, near:5, far:120}); scene.add(sol);
+
+    // mar Egeu
+    const mar = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshPhysicalMaterial({color:0x2f7fb8, roughness:.25, clearcoat:.6, metalness:.05})); mar.rotation.x = -Math.PI/2; mar.position.y = -.05; scene.add(mar);
+
+    // terreno com cores por altura
+    const W = 110, D = 84, N = 330;
+    const geo = new THREE.PlaneGeometry(W, D, N, Math.round(N*D/W)); geo.rotateX(-Math.PI/2);
+    const pos = geo.attributes.position, cores = new Float32Array(pos.count*3), c = new THREE.Color();
+    for(let i=0;i<pos.count;i++){
+      const x = pos.getX(i), z = pos.getZ(i);
+      let h = altura(x, z); const hi = ilha(x, z); if(hi!==null && h < hi) h = hi;
+      pos.setY(i, h);
+      if(h < 0) c.set(0x2a6f9f); else if(h < .25 && distCosta(x, z) < .9) c.set(0xd9c99a); else if(h < .25) c.set(0x9bb866); else if(h < 1.2) c.lerpColors(new THREE.Color(0x8fae5e), new THREE.Color(0x6f8f45), h/1.2); else c.lerpColors(new THREE.Color(0x7a8a4a), new THREE.Color(0xa08a6a), Math.min(1,(h-1.2)/1.6));
+      cores[i*3]=c.r; cores[i*3+1]=c.g; cores[i*3+2]=c.b;
+    }
+    geo.setAttribute("color", new THREE.BufferAttribute(cores, 3)); geo.computeVertexNormals();
+    const terra = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({vertexColors:true, roughness:.95})); terra.receiveShadow = true; terra.castShadow = true; scene.add(terra);
+    const hAt = (x, z) => { const hi = ilha(x, z); return Math.max(altura(x, z), hi ?? -1); };
+
+    // rótulos que mantêm o tamanho na tela
+    function rotulo(txt, cor="#f3d488"){
+      const cv = document.createElement("canvas"); cv.width = 512; cv.height = 128; const g = cv.getContext("2d");
+      g.fillStyle = "rgba(15,21,48,.85)"; g.beginPath(); g.roundRect(6, 18, 500, 92, 46); g.fill();
+      g.fillStyle = cor; g.font = "bold 56px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 256, 66);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:t, depthTest:false, sizeAttenuation:false})); sp.scale.set(.17, .042, 1); sp.renderOrder = 5; return sp;
+    }
+
+    // pequeno templo/igreja de cada cidade
+    const pedra = M(0xf1ebdc, {roughness:.6}), telha = M(0xb5562f, {roughness:.7}), ouro = M(0xd9a93b, {metalness:.8, roughness:.3});
+    const pontos = [];
+    CIDADES.forEach(([k, lo, la], i)=>{
+      const [x, z] = xy(lo, la), y = hAt(x, z);
+      const g = grupo(k);
+      g.add(caixa(1.6, .25, 1.1, pedra, 0, .12, 0));
+      for(let a=0;a<4;a++) for(const s of [-1,1]){ const col = new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.75,16), pedra); col.position.set(-.6 + a*.4, .62, s*.4); col.castShadow = true; g.add(col); }
+      const teto = new THREE.Mesh(new THREE.CylinderGeometry(.62, .62, 1.7, 3, 1), telha); teto.rotation.z = Math.PI/2; teto.rotation.x = Math.PI/6; teto.scale.set(1, 1, .9); teto.position.y = 1.2; teto.castShadow = true; g.add(teto);
+      const luz = new THREE.PointLight(0xffd88a, 2.5, 4, 2); luz.position.y = 1.8; g.add(luz);
+      const num = new THREE.Mesh(new THREE.SphereGeometry(.16, 20, 14), M(0xffe08a,{emissive:0xffc040, emissiveIntensity:1})); num.position.y = 1.85; g.add(num);
+      const sp = rotulo(`${i+1}. ${TEXTOS_SI[EN?"en":"pt"][k][0]}`); sp.position.set(0, 2.6, 0); g.add(sp);
+      g.position.set(x, y, z); g.rotation.y = -.4;
+      pontos.push(new THREE.Vector3(x, y + .25, z));
+    });
+
+    // a estrada real que ligava as cidades, na sequência das cartas
+    const gE = grupo("estrada");
+    const curva = new THREE.CatmullRomCurve3(pontos, false, "centripetal");
+    const amostra = curva.getPoints(300).map(p=>{ p.y = Math.max(p.y, hAt(p.x, p.z) + .18); return p; });
+    const curva2 = new THREE.CatmullRomCurve3(amostra);
+    const estrada = new THREE.Mesh(new THREE.TubeGeometry(curva2, 400, .12, 10), M(0xf3d488, {emissive:0xd9a93b, emissiveIntensity:.6, roughness:.4})); gE.add(estrada);
+    // o mensageiro: uma luz que percorre a estrada
+    const mens = new THREE.Mesh(new THREE.SphereGeometry(.28, 24, 16), new THREE.MeshBasicMaterial({color:0xffffff})); gE.add(mens);
+    const luzM = new THREE.PointLight(0xfff2c0, 6, 6, 2); mens.add(luzM);
+
+    // Patmos, onde João recebeu a revelação (Ap 1:9)
+    const gP = grupo("patmos");
+    const [px, pz] = xy(...PATMOS);
+    const marco = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 1.4, 16), ouro); marco.position.y = .7; gP.add(marco);
+    const rolo = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, .9, 20), M(0xf4e6c4,{roughness:.6})); rolo.rotation.z = Math.PI/2; rolo.position.y = 1.55; gP.add(rolo);
+    const spP = rotulo("Patmos", "#ffffff"); spP.position.set(0, 2.4, 0); gP.add(spP);
+    gP.position.set(px, hAt(px, pz), pz);
+    // da ilha até Éfeso: a primeira carta seguiu por mar (linha tracejada)
+    const [ex, ez] = xy(27.34, 37.94);
+    const mar2 = new THREE.CatmullRomCurve3([new THREE.Vector3(px, .3, pz), new THREE.Vector3((px+ex)/2, .6, (pz+ez)/2 + 1), new THREE.Vector3(ex, .3, ez)]);
+    const tr = new THREE.Line(new THREE.BufferGeometry().setFromPoints(mar2.getPoints(60)), new THREE.LineDashedMaterial({color:0xffffff, dashSize:.4, gapSize:.3})); tr.computeLineDistances(); gP.attach(tr);
+
+    // nome do mar e da província
+    const spMar = rotulo(EN ? "Aegean Sea" : "Mar Egeu", "#cfe8ff"); spMar.position.set(-22, 1, 4); scene.add(spMar);
+    const spAsia = rotulo(EN ? "ASIA" : "ÁSIA", "#ffffff"); spAsia.position.set(16, 5, -8); scene.add(spAsia);
+
+    return {
+      animar(dt, s){
+        const t = (s*.04) % 1; mens.position.copy(curva2.getPointAt(t)); mens.position.y += .25;
+        mar.material.color.setHSL(.57, .58, .43 + Math.sin(s*.5)*.01);
+      }
+    };
+  }
+});
+</script>
+</body>
+</html>

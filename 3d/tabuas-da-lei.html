@@ -38,7 +38,7 @@ const MANDAMENTOS = EN ? [
 ];
 const ROMANOS = ["I","II","III","IV","V","VI","VII","VIII","IX","X"];
 // Os três elementos do selo, nas palavras do comentário da pergunta 4
-const SELO = EN ? ["NAME", "“the LORD thy God”", "TITLE", "Creator", "TERRITORY", "heaven, earth, sea"]
+const SELO = EN ? ["NAME", "“the LORD thy God”", "OFFICE", "Creator", "TERRITORY", "heaven, earth, sea"]
                 : ["NOME", "“SENHOR, teu Deus”", "CARGO", "Criador", "TERRITÓRIO", "céus, terra e mar"];
 const MENSAGEM = EN ? "Fear God, and give glory to him… worship him that made heaven, and earth, and the sea, and the fountains of waters (Rev. 14:7)"
                     : "Temei a Deus, e dai glória a ele… adorai àquele que fez o céu, a terra, o mar e as fontes de águas (Ap 14:7)";
@@ -75,7 +75,7 @@ iniciar({
   },
   focos:{
     lei:{alvo:[0, YT+4.4, 0], dist:17, dir:[0,.08,1], desce:3, perto:true},
-    quarto:{alvo:[-3.2, YT+1.9, 0], dist:7.5, dir:[0,.1,1], desce:1.3, perto:true},
+    quarto:{alvo:[-3.25, YT+2.2, 0], dist:12, dir:[0,.1,1], desce:2.2, perto:true},
     selo:{alvo:[-3.2, YT+2.4, 0], dist:9, dir:[.25,.15,1], desce:1.5, perto:true},
     sabado:{alvo:[-60, 10, -120], dist:70, dir:[.3,.15,1], desce:8},
     ventos:{alvo:[0, 8, 0], dist:130, dir:[0,.55,1], desce:6},
