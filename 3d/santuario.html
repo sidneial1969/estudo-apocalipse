@@ -28,7 +28,22 @@
   .card.aberto ~ .nota{display:none}
   .carregando{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ouro-cl)}
   .rotulo{position:fixed;transform:translate(-50%,-130%);font-size:12px;background:rgba(15,21,48,.8);border:1px solid rgba(243,212,136,.4);padding:2px 8px;border-radius:999px;white-space:nowrap;pointer-events:none;transition:opacity .2s}
+.card p a.ref{color:var(--ouro-cl);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+  .biblia[hidden]{display:none!important}
+  .biblia{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;touch-action:none}
+  .biblia .caixa{background:#f8f3e6;color:#2a2418;width:100%;max-width:560px;max-height:78vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 18px calc(env(safe-area-inset-bottom) + 16px);touch-action:pan-y;-webkit-user-select:text;user-select:text;font-family:Georgia,"Times New Roman",serif}
+  .biblia h3{margin:0 34px 4px 0;font-family:"Fira Sans",system-ui,sans-serif;font-size:18px;color:#2b2a5a}
+  .biblia .cap{font-family:"Fira Sans",system-ui,sans-serif;font-size:13px;color:#7a6a45;margin:10px 0 4px}
+  .biblia p{margin:0 0 6px;font-size:17px;line-height:1.55}
+  .biblia sup{font-size:11px;color:#9a7b2c;margin-right:3px}
+  .biblia .trad{font-family:"Fira Sans",system-ui,sans-serif;font-size:12px;color:#7a6a45;margin-top:8px}
+  .biblia .outras{margin-top:14px;padding:12px 14px;border-radius:12px;border:2px solid #d4a23c;background:rgba(212,162,60,.12);font-family:"Fira Sans",system-ui,sans-serif}
+  .biblia .outras b{display:block;margin-bottom:4px;color:#2b2a5a}
+  .biblia .outras p{font-family:"Fira Sans",system-ui,sans-serif;font-size:14px;line-height:1.45;margin:0 0 10px}
+  .biblia .outras a{display:inline-block;background:#2b2a5a;color:#fff;text-decoration:none;border-radius:999px;padding:8px 14px;font-size:14px}
+  .biblia .fx{position:absolute;right:14px;top:12px;background:#2b2a5a;color:#fff;border:0}
 </style>
+<script src="biblia-3d.js"></script>
 <script type="importmap">{"imports":{"three":"../assets/vendor/three/three.module.min.js"}}</script>
 </head>
 <body>
@@ -41,6 +56,7 @@
 <div class="vistas" id="vistas"></div>
 <div class="card" id="card"><button class="x" id="card-x">✕</button><div class="onde" id="card-onde"></div><h2 id="card-tit"></h2><p id="card-txt"></p></div>
 <div class="nota" id="nota"></div>
+<div class="biblia" id="biblia" hidden><div class="caixa" style="position:relative"><button class="fx" id="biblia-x">✕</button><div id="biblia-corpo"></div></div></div>
 
 <script type="module">
 import * as THREE from "three";
@@ -84,6 +100,47 @@ const TXT = EN ? {
   }
 };
 const ONDE = {atrio:"atrio", altar:"atrio", bacia:"atrio", tenda:"tenda", mesa:"santo", candelabro:"santo", incenso:"santo", veu:"santo", arca:"santissimo"};
+
+// ---------- Passagens bíblicas dos cartões ----------
+const LIV = EN
+  ? {"Gen.":[0,"Genesis"],"Exod.":[1,"Exodus"],"Lev.":[2,"Leviticus"],"John":[42,"John"],"Acts":[43,"Acts"],"Rom.":[44,"Romans"],"Eph.":[48,"Ephesians"],"Heb.":[57,"Hebrews"],"1 John":[61,"1 John"],"Rev.":[65,"Revelation"]}
+  : {"Gn":[0,"Gênesis","gn"],"Êx":[1,"Êxodo","ex"],"Lv":[2,"Levítico","lv"],"Jo":[42,"João","jo"],"At":[43,"Atos","at"],"Rm":[44,"Romanos","rm"],"Ef":[48,"Efésios","ef"],"Hb":[57,"Hebreus","hb"],"1Jo":[61,"1 João","1jo"],"Ap":[65,"Apocalipse","ap"]};
+const LIV_RE = Object.keys(LIV).sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
+const esc = t => String(t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function versos(v){ const o=[]; v.split(",").forEach(p=>{ p=p.trim(); if(/-/.test(p)){ const [a,b]=p.split("-").map(Number); for(let i=a;i<=b;i++) o.push(i); } else if(p) o.push(Number(p)); }); return o; }
+// troca cada referência dentro dos parênteses por um link (o livro vale para as referências seguintes do mesmo grupo)
+function comReferencias(txt){
+  return esc(txt).replace(/\(([^()]*\d+:\d+[^()]*)\)/g, (todo, grupo)=>{
+    let livro = null;
+    const partes = grupo.split(";").map(parte=>{
+      const m = parte.trim().match(new RegExp("^(?:(" + LIV_RE + ")\\s*)?(\\d+):([\\d,\\s\\-]+)$"));
+      if(!m) return parte;
+      if(m[1]) livro = m[1];
+      if(!livro || !LIV[livro]) return parte;
+      const lead = parte.match(/^\s*/)[0];
+      return `${lead}<a class="ref" data-l="${esc(livro)}" data-c="${m[2]}" data-v="${m[3].trim()}">${parte.trim()}</a>`;
+    });
+    return "(" + partes.join(";") + ")";
+  });
+}
+function abrirPassagem(l, c, v){
+  const [bi, nome, sigla] = LIV[l]; const vs = versos(v);
+  const linhas = vs.map(n=>{ const t = (window.B3D && B3D[EN?"en":"pt"][`${bi}|${c}|${n}`]) || ""; return t ? `<sup>${n}</sup>${esc(t)} ` : ""; }).join("");
+  const ref = `${nome} ${c}:${v}`;
+  const ini = vs[0], fim = vs[vs.length-1];
+  const link = EN
+    ? `https://www.biblegateway.com/passage/?search=${encodeURIComponent(nome+" "+c+":"+(ini===fim?ini:ini+"-"+fim))}&version=KJV;NKJV;NIV`
+    : `https://www.bibliaonline.com.br/ara/${sigla}/${c}/${ini===fim?ini:ini+"-"+fim}`;
+  document.getElementById("biblia-corpo").innerHTML = `<h3>${esc(ref)}</h3><p>${linhas || "—"}</p>
+    <div class="trad">${EN ? "Translation: King James Version (public domain)." : "Tradução: Bíblia Livre (licença Creative Commons BY 3.0 BR)."}</div>
+    <div class="outras"><b>${EN ? "📖 Get to know other versions" : "📖 Conheça outras versões"}</b>
+      <p>${EN ? "Each translation brings out a nuance of the original text. Reading the same passage in other versions can shed new light on what God wants to teach us here." : "Cada tradução realça um detalhe do texto original. Ler a mesma passagem em outras versões pode lançar nova luz sobre o que Deus quer nos ensinar aqui."}</p>
+      <a href="${link}" target="_blank" rel="noopener">${EN ? "Read in KJV, NKJV, NIV ↗" : "Ler na ARA e em outras versões ↗"}</a></div>`;
+  document.getElementById("biblia").hidden = false;
+}
+document.getElementById("card-txt").addEventListener("click", e=>{ const a = e.target.closest("a.ref"); if(a){ e.preventDefault(); abrirPassagem(a.dataset.l, a.dataset.c, a.dataset.v); } });
+document.getElementById("biblia-x").onclick = ()=>{ document.getElementById("biblia").hidden = true; };
+document.getElementById("biblia").addEventListener("click", e=>{ if(e.target.id==="biblia") e.currentTarget.hidden = true; });
 
 // ---------- Cena ----------
 const canvas = document.getElementById("cena");
@@ -300,7 +357,7 @@ const card = document.getElementById("card");
 function mostrar(k, enquadrar){
   const [tit, txt] = TXT.itens[k];
   document.getElementById("card-tit").textContent = tit;
-  document.getElementById("card-txt").textContent = txt;
+  document.getElementById("card-txt").innerHTML = comReferencias(txt);
   document.getElementById("card-onde").textContent = TXT.onde[ONDE[k]] || "";
   card.classList.add("aberto"); card.scrollTop = 0;
   destacar(k);
