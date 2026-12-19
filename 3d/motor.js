@@ -144,6 +144,7 @@ export function iniciar(cfg){
     }
   }
   function fecharCard(){ card.classList.remove("aberto"); destacar(null); }
+  ctx.mostrar = mostrar; ctx.fecharCard = fecharCard;
   $("card-x").onclick = fecharCard;
   let destacado = null;
   function destacar(k){

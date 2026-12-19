@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Os sete selos em 3D</title>
+<script src="sete-selos-textos.js"></script>
+<script src="sete-selos-textos-biblia.js"></script>
+</head>
+<body>
+<script src="carregando.js"></script>
+<script type="module">
+import { iniciar, THREE, EN } from "./motor.js";
+
+const textos = {
+  pt:{ titulo:"Os sete selos", nota:"Representação artística simplificada, para fins de estudo (Ap 5–8).",
+       dica:"Toque em “Abrir” para romper cada selo do livro",
+       vistas:{livro:"O livro", abrir:"Abrir o próximo selo", todos:"Ver todos", recomecar:"Recomeçar"},
+       itens: TEXTOS_SS.pt },
+  en:{ titulo:"The seven seals", nota:"Simplified artistic representation, for study purposes (Rev. 5–8).",
+       dica:"Tap “Open” to break each seal of the book",
+       vistas:{livro:"The book", abrir:"Open the next seal", todos:"See all", recomecar:"Start over"},
+       itens: TEXTOS_SS.en }
+};
+
+// posições das sete visões, em semicírculo atrás do livro
+const RAIO = 15;
+const posVisao = i => { const a = Math.PI*(.12 + .76*i/6); return [Math.cos(a)*-RAIO, 0, -Math.sin(a)*RAIO + 2]; };
+let abertos = 0;            // quantos selos já foram rompidos
+const R = {};
+let api;
+
+const ctx = iniciar({
+  textos,
+  ordem:["livro","s1","s2","s3","s4","s5","s6","s7","selados"],
+  semDestaque:["selados"],
+  controles:{maxDistance:110},
+  exposicao:1.0, intensidadeAmbiente:.6,
+  vistas:{
+    livro:{pos:[0, 7, 11], alvo:[0, 3, 0], perto:true},
+    abrir:{pos:[0, 7, 11], alvo:[0, 3, 0], perto:true, antes:()=>abrirProximo()},
+    todos:{pos:[0, 26, 30], alvo:[0, 2, -6], antes:()=>{ abertos = 7; }},
+    recomecar:{pos:[0, 7, 11], alvo:[0, 3, 0], perto:true, antes:()=>{ abertos = 0; }}
+  },
+  focos:Object.fromEntries([["livro",{dist:9, dir:[0,.6,1], desce:1.6, perto:true}], ...[1,2,3,4,5,6,7].map(i=>[`s${i}`,{alvo:[...posVisao(i-1)].map((v,k)=>k===1?3:v), dist:11, dir:[-posVisao(i-1)[0]*.06, .45, 1], desce:2.6, perto:true}]), ["selados",{alvo:[0,3,0], dist:12, dir:[0,.5,1], desce:2}]]),
+  montar(c){
+    const {scene, M, grupo, caixa} = c;
+    scene.background = new THREE.Color(0x1c2347);
+    scene.fog = new THREE.Fog(0x1c2347, 50, 140);
+    scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x3a3150, .9));
+    const luz = new THREE.DirectionalLight(0xfff3dc, 2.0); luz.position.set(10, 30, 20); luz.castShadow = true;
+    luz.shadow.mapSize.set(2048, 2048); Object.assign(luz.shadow.camera, {left:-25, right:25, top:25, bottom:-25, near:5, far:90}); scene.add(luz);
+
+    // mar de vidro diante do trono (Ap 4:6)
+    const piso = new THREE.Mesh(new THREE.CircleGeometry(60, 96), new THREE.MeshPhysicalMaterial({color:0x9fc7e8, roughness:.05, metalness:.1, clearcoat:1, transparent:true, opacity:.92})); piso.rotation.x = -Math.PI/2; piso.receiveShadow = true; scene.add(piso);
+    const estrelas = new THREE.BufferGeometry(), pts = [];
+    for(let i=0;i<900;i++){ const a = Math.random()*Math.PI*2, e = Math.random()*.9, r = 120; pts.push(Math.cos(a)*Math.cos(e)*r, 10 + Math.sin(e)*r, Math.sin(a)*Math.cos(e)*r); }
+    estrelas.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); scene.add(new THREE.Points(estrelas, new THREE.PointsMaterial({color:0xffffff, size:.5})));
+    // brilho do trono ao fundo
+    const trono = new THREE.Mesh(new THREE.SphereGeometry(6, 48, 24), new THREE.MeshBasicMaterial({color:0xfff2cc, transparent:true, opacity:.5, depthWrite:false})); trono.position.set(0, 14, -30); scene.add(trono);
+    const luzT = new THREE.PointLight(0xfff0c8, 120, 80, 1.6); luzT.position.set(0, 14, -28); scene.add(luzT);
+    const arco = new THREE.Mesh(new THREE.TorusGeometry(9, .35, 16, 96), new THREE.MeshBasicMaterial({color:0x6fe0a0, transparent:true, opacity:.5})); arco.position.set(0, 14, -30.5); scene.add(arco);   // o arco-íris semelhante à esmeralda (Ap 4:3)
+
+    // ---------- o livro (rolo) selado com sete selos ----------
+    const gL = grupo("livro");
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2, 1.8, 48), M(0xe9e2d0, {roughness:.4})); ped.position.y = .9; ped.castShadow = true; gL.add(ped);
+    const pergaminho = M(0xf1e3c0, {roughness:.7}), madeira = M(0x6b4423, {roughness:.6});
+    const rolo = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, 3.4, 48), pergaminho); rolo.rotation.z = Math.PI/2; rolo.position.y = 2.45; rolo.castShadow = true; gL.add(rolo);
+    for(const s of [-1,1]){ const p = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, 4.2, 20), madeira); p.rotation.z = Math.PI/2; p.position.set(0, 2.45, 0); p.scale.y = 1; gL.add(p);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(.22, 20, 14), madeira); b.position.set(s*2.15, 2.45, 0); gL.add(b); }
+    const selos = [];
+    for(let i=0;i<7;i++){
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .1, 32), M(0x9e1b1b, {roughness:.35, emissive:0x3a0505, emissiveIntensity:.4}));
+      s.rotation.x = Math.PI/2; s.position.set(-1.35 + i*.45, 2.45, .58); gL.add(s); selos.push(s);
+    }
+    R.selos = selos;
+
+    // ---------- figuras das visões ----------
+    function cavalo(cor){
+      const g = new THREE.Group();
+      const m = M(cor, {roughness:.55}), esc = M(new THREE.Color(cor).multiplyScalar(.55).getHex(), {roughness:.6});
+      const corpo = new THREE.Mesh(new THREE.CapsuleGeometry(.75, 2.2, 12, 28), m); corpo.rotation.z = Math.PI/2; corpo.position.y = 2.4; corpo.castShadow = true; g.add(corpo);
+      const pesc = new THREE.Mesh(new THREE.CapsuleGeometry(.42, 1.2, 10, 24), m); pesc.position.set(1.55, 3.25, 0); pesc.rotation.z = -.65; g.add(pesc);
+      const cab = new THREE.Mesh(new THREE.CapsuleGeometry(.3, .85, 10, 24), m); cab.position.set(2.2, 3.75, 0); cab.rotation.z = -1.95; g.add(cab);
+      const crina = new THREE.Mesh(new THREE.CapsuleGeometry(.12, 1.4, 6, 12), esc); crina.position.set(1.4, 3.55, 0); crina.rotation.z = -.7; g.add(crina);
+      for(const s of [-1,1]){ const o = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 8), esc); o.position.set(2.0, 4.2, s*.15); o.scale.set(.6,1.4,.6); g.add(o); }
+      const pernas = [];
+      for(const [x,z] of [[1.0,.35],[1.0,-.35],[-1.05,.35],[-1.05,-.35]]){ const p = new THREE.Mesh(new THREE.CapsuleGeometry(.14, 1.55, 6, 14), m); p.position.set(x, .95, z); p.castShadow = true; g.add(p); pernas.push(p); }
+      const rabo = new THREE.Mesh(new THREE.CapsuleGeometry(.13, 1.1, 6, 12), esc); rabo.position.set(-1.8, 2.3, 0); rabo.rotation.z = -.45; g.add(rabo);
+      g.userData.pernas = pernas;
+      return g;
+    }
+    function cavaleiro(cor){
+      const g = new THREE.Group();
+      const corpo = new THREE.Mesh(new THREE.CapsuleGeometry(.36, .9, 10, 20), M(cor, {roughness:.6})); corpo.position.set(-.1, 3.75, 0); g.add(corpo);
+      const cab = new THREE.Mesh(new THREE.SphereGeometry(.28, 24, 16), M(0xe8cfb0, {roughness:.6})); cab.position.set(-.05, 4.6, 0); g.add(cab);
+      return g;
+    }
+    const ouro = M(0xd9a93b, {metalness:.85, roughness:.25}), aco = M(0xc8ccd2, {metalness:.9, roughness:.2});
+    function visao(i){
+      const g = grupo(`s${i+1}`);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.4, .4, 64), M(0xe9e2d0, {roughness:.35})); base.position.y = .2; base.receiveShadow = true; g.add(base);
+      const n = rotulo(`${i+1}`); n.position.set(0, .9, 3.3); g.add(n);
+      const conteudo = new THREE.Group(); conteudo.position.y = .4; g.add(conteudo);
+      if(i < 4){
+        const cores = [0xf7f5ef, 0xb3261e, 0x1d1b1e, 0xc9c27a], vestes = [0xffffff, 0x7a1612, 0x3a3540, 0x4b4f3a];
+        const cv = cavalo(cores[i]); conteudo.add(cv);
+        const cav = cavaleiro(vestes[i]); conteudo.add(cav);
+        if(i===0){ // arco e coroa (Ap 6:2)
+          const ar = new THREE.Mesh(new THREE.TorusGeometry(.6, .05, 10, 40, Math.PI), M(0x8a5a2b)); ar.position.set(.45, 3.9, .35); ar.rotation.set(0, 0, -Math.PI/2); conteudo.add(ar);
+          const co = new THREE.Mesh(new THREE.CylinderGeometry(.27, .3, .18, 24, 1, true), ouro); co.position.set(-.05, 4.88, 0); conteudo.add(co);
+          for(let k=0;k<6;k++){ const p = new THREE.Mesh(new THREE.ConeGeometry(.06, .18, 8), ouro); const a = k/6*Math.PI*2; p.position.set(-.05+Math.cos(a)*.28, 5.05, Math.sin(a)*.28); conteudo.add(p); }
+        }
+        if(i===1){ // grande espada (Ap 6:4)
+          const lam = caixa(.08, 2.0, .22, aco, .5, 4.6, .4, .02); lam.rotation.z = -.5; conteudo.add(lam);
+          const guarda = caixa(.12, .12, .7, ouro, .05, 3.85, .4, .03); guarda.rotation.z = -.5; conteudo.add(guarda);
+        }
+        if(i===2){ // balança (Ap 6:5)
+          const haste = new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.4,12), ouro); haste.rotation.z = Math.PI/2; haste.position.set(.55, 4.5, .4); conteudo.add(haste);
+          for(const s of [-1,1]){ const prato = new THREE.Mesh(new THREE.CylinderGeometry(.25, .12, .08, 24), ouro); prato.position.set(.55 + s*.65, 3.95, .4); conteudo.add(prato);
+            const fio = new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,.55,6), ouro); fio.position.set(.55 + s*.65, 4.22, .4); conteudo.add(fio); }
+        }
+        if(i===3){ // Morte (Ap 6:8): capuz escuro
+          const capuz = new THREE.Mesh(new THREE.ConeGeometry(.42, .8, 24), M(0x2a2a2e, {roughness:.8})); capuz.position.set(-.05, 4.75, 0); conteudo.add(capuz);
+        }
+        cv.position.x = -.3; cav.position.x = -.3;
+        g.userData.cavalo = cv;
+      }
+      if(i===4){ // almas debaixo do altar (Ap 6:9-11)
+        const altar = caixa(2.4, 1.5, 2.4, M(0x9c6a3a, {metalness:.6, roughness:.4}), 0, 1.9, -.6); conteudo.add(altar);
+        for(const [dx,dz] of [[-1.05,-1.65],[1.05,-1.65],[-1.05,.45],[1.05,.45]]){ const h = new THREE.Mesh(new THREE.ConeGeometry(.15,.4,12), M(0x9c6a3a,{metalness:.6})); h.position.set(dx, 2.85, dz); conteudo.add(h); }
+        for(let k=0;k<7;k++){ const a = new THREE.Group(); const veste = new THREE.Mesh(new THREE.ConeGeometry(.22, .75, 20), M(0xffffff, {emissive:0xfff6e0, emissiveIntensity:.5})); veste.position.y = .38; a.add(veste); const cb = new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 10), M(0xffffff,{emissive:0xffffff, emissiveIntensity:.4})); cb.position.y = .85; a.add(cb); a.position.set(-1.5 + k*.5, .1, 1.3 + (k%2)*.25); conteudo.add(a); }
+      }
+      if(i===5){ // terremoto, sol escuro, lua como sangue, estrelas caindo (Ap 6:12, 13)
+        for(let k=0;k<6;k++){ const pl = caixa(1.6, .3, 1.6, M(0x8a7a66, {roughness:.9}), Math.cos(k)*1.2, .2, Math.sin(k*1.7)*1.2, .06); pl.rotation.set((k%3-1)*.15, k, (k%2-.5)*.25); conteudo.add(pl); }
+        const sol = new THREE.Mesh(new THREE.SphereGeometry(.8, 32, 20), M(0x151214, {roughness:.9})); sol.position.set(-1.3, 4.6, 0); conteudo.add(sol);
+        const lua = new THREE.Mesh(new THREE.SphereGeometry(.6, 32, 20), M(0x9a1010, {emissive:0x700808, emissiveIntensity:.7})); lua.position.set(1.4, 4.2, 0); conteudo.add(lua);
+        const est = []; for(let k=0;k<14;k++){ const e = new THREE.Mesh(new THREE.SphereGeometry(.08, 10, 8), new THREE.MeshBasicMaterial({color:0xfff6c0})); e.userData = {x:(Math.random()-.5)*5, z:(Math.random()-.5)*3, v:.6+Math.random()*.8, t:Math.random()}; conteudo.add(e); est.push(e); }
+        R.estrelas = est;
+      }
+      if(i===6){ // silêncio de meia hora (Ap 8:1): ampulheta
+        const vidro = new THREE.MeshPhysicalMaterial({color:0xffffff, transmission:.8, roughness:.05, thickness:.3, transparent:true, opacity:.6});
+        for(const s of [-1,1]){ const v = new THREE.Mesh(new THREE.ConeGeometry(.7, 1.3, 48, 1, true), vidro); v.position.y = 2.2 + s*.65; v.rotation.x = s>0 ? Math.PI : 0; conteudo.add(v); }
+        for(const y of [.9, 3.5]) conteudo.add(caixa(1.8, .2, 1.8, ouro, 0, y, 0, .05));
+        const areia = new THREE.Mesh(new THREE.ConeGeometry(.5, .5, 32), M(0xe0c27a)); areia.position.y = 1.25; conteudo.add(areia); R.areia = areia;
+      }
+      const [x,,z] = posVisao(i); g.position.set(x, 0, z); g.lookAt(0, 0, 4);
+      g.userData.conteudo = conteudo; conteudo.scale.setScalar(.001);
+      return g;
+    }
+    function rotulo(txt){
+      const cv = document.createElement("canvas"); cv.width = cv.height = 128; const g = cv.getContext("2d");
+      g.fillStyle = "rgba(15,21,48,.9)"; g.beginPath(); g.arc(64,64,58,0,7); g.fill(); g.strokeStyle = "#f3d488"; g.lineWidth = 6; g.stroke();
+      g.fillStyle = "#f3d488"; g.font = "bold 70px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 64, 70);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:t, depthTest:false, sizeAttenuation:false})); sp.scale.set(.05, .05, 1); sp.renderOrder = 5; return sp;
+    }
+    R.visoes = [0,1,2,3,4,5,6].map(visao);
+
+    // os selados: um anjo com o selo do Deus vivo sobre o livro (Ap 7:2)
+    const gSel = grupo("selados");
+    const brilho = new THREE.Mesh(new THREE.SphereGeometry(.45, 32, 20), M(0xffe9a0, {emissive:0xffd060, emissiveIntensity:1})); brilho.position.set(0, 5.4, 0); gSel.add(brilho);
+    R.brilhoSel = brilho;
+
+    return {
+      aoMostrar(k){ const m = /^s(\d)$/.exec(k); if(m && abertos < +m[1]) abertos = +m[1]; },
+      animar(dt, s){
+        R.selos.forEach((se,i)=>{ const aberto = i < abertos; se.position.z += ((aberto ? 1.6 : .58) - se.position.z)*dt*4; se.position.y += ((aberto ? 3.4 + i*.05 : 2.45) - se.position.y)*dt*4; se.rotation.y += aberto ? dt*3 : 0; se.material.opacity = 1; se.visible = !(aberto && se.position.z > 1.55); });
+        R.visoes.forEach((g,i)=>{
+          const alvo = i < abertos ? 1 : .001, c = g.userData.conteudo; c.scale.setScalar(c.scale.x + (alvo - c.scale.x)*dt*3);
+          if(g.userData.cavalo){ g.userData.cavalo.userData.pernas.forEach((p,k)=>{ p.rotation.z = Math.sin(s*5 + k*1.6)*.25; }); g.userData.cavalo.position.y = Math.abs(Math.sin(s*5))*.12; }
+        });
+        if(R.estrelas) R.estrelas.forEach(e=>{ e.userData.t = (e.userData.t + dt*e.userData.v*.4) % 1; const t = e.userData.t; e.position.set(e.userData.x*(1+t*.2), 6 - t*5.5, e.userData.z); });
+        if(R.areia) R.areia.scale.y = .6 + .4*Math.sin(s*.4);
+        R.brilhoSel.position.y = 5.4 + Math.sin(s*1.4)*.15;
+      }
+    };
+  }
+});
+
+function abrirProximo(){ if(abertos < 7) abertos++; setTimeout(()=>ctx.mostrar(`s${abertos}`, true), 60); }
+</script>
+</body>
+</html>

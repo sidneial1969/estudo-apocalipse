@@ -625,6 +625,7 @@
 
   // ---------------- Modelos 3D (abrem em tela cheia por cima do estudo) ----------------
   const MODELOS_3D = {
+    9: [{q:1, id:"sete-selos", rotulo:"Ver o livro dos sete selos em 3D"}, {q:2, id:"sete-selos", foco:"s1", rotulo:"Ver o 1º selo em 3D"}, {q:3, id:"sete-selos", foco:"s2", rotulo:"Ver o 2º selo em 3D"}, {q:4, id:"sete-selos", foco:"s3", rotulo:"Ver o 3º selo em 3D"}, {q:5, id:"sete-selos", foco:"s4", rotulo:"Ver o 4º selo em 3D"}, {q:6, id:"sete-selos", foco:"s5", rotulo:"Ver o 5º selo em 3D"}, {q:7, id:"sete-selos", foco:"s6", rotulo:"Ver o 6º selo em 3D"}, {q:10, id:"sete-selos", foco:"s7", rotulo:"Ver o 7º selo em 3D"}],
     3: [{q:1, id:"sete-igrejas", rotulo:"Ver o mapa das sete igrejas em 3D"}, {q:3, id:"sete-igrejas", foco:"esmirna", rotulo:"Ver Esmirna no mapa 3D"}, {q:4, id:"sete-igrejas", foco:"tiatira", rotulo:"Ver Tiatira no mapa 3D"}, {q:5, id:"sete-igrejas", foco:"laodiceia", rotulo:"Ver Laodiceia no mapa 3D"}],
     10: [{q:1, id:"tabuas-da-lei", foco:"ventos", rotulo:"Ver os quatro ventos em 3D"}, {q:3, id:"tabuas-da-lei", foco:"selo", rotulo:"Ver o selo de Deus em 3D"}, {q:4, id:"tabuas-da-lei", foco:"quarto", rotulo:"Ver as tábuas da lei em 3D"}],
     13: [{q:2, id:"santuario", rotulo:"Ver o santuário em 3D"}, {q:4, id:"santuario", rotulo:"Ver os móveis do santuário em 3D"}],
@@ -633,6 +634,7 @@
   };
   // cenas 3D na lista de lições: [id, título, descrição, lição]
   const CENAS_3D = [
+    ["sete-selos", "Os sete selos em 3D", "O livro selado e as visões de cada selo, um por um", 9],
     ["sete-igrejas", "As sete igrejas em 3D", "Mapa em relevo com Patmos e a estrada das sete cidades", 3],
     ["tabuas-da-lei", "A lei de Deus e o selo em 3D", "As tábuas, o quarto mandamento, o selo e os quatro ventos", 10],
     ["santuario", "Santuário em 3D", "Modelo interativo: gire, aproxime e toque nos móveis", 13],

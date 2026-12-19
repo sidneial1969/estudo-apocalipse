@@ -1,0 +1,12 @@
+{"licao":9, "saida":"3d/sete-selos-textos.js", "variavel":"TEXTOS_SS",
+ "itens":{
+  "livro":{"nome":{"pt":"O livro selado com sete selos","en":"The book sealed with seven seals"},"partes":[{"q":1,"ini":null,"fim":null}]},
+  "s1":{"nome":{"pt":"1º selo – o cavalo branco","en":"1st seal – the white horse"},"partes":[{"q":2,"ini":null,"fim":null}]},
+  "s2":{"nome":{"pt":"2º selo – o cavalo vermelho","en":"2nd seal – the red horse"},"partes":[{"q":3,"ini":null,"fim":null}]},
+  "s3":{"nome":{"pt":"3º selo – o cavalo preto","en":"3rd seal – the black horse"},"partes":[{"q":4,"ini":null,"fim":null}]},
+  "s4":{"nome":{"pt":"4º selo – o cavalo amarelo","en":"4th seal – the pale horse"},"partes":[{"q":5,"ini":null,"fim":null}]},
+  "s5":{"nome":{"pt":"5º selo – as almas debaixo do altar","en":"5th seal – the souls under the altar"},"partes":[{"q":6,"ini":null,"fim":null}]},
+  "s6":{"nome":{"pt":"6º selo – os sinais no céu e na terra","en":"6th seal – the signs in heaven and on earth"},"partes":[{"q":7,"ini":null,"fim":null},{"q":8,"ini":null,"fim":null}]},
+  "s7":{"nome":{"pt":"7º selo – silêncio no Céu","en":"7th seal – silence in heaven"},"partes":[{"q":10,"ini":null,"fim":null}]},
+  "selados":{"nome":{"pt":"Os selados e a promessa","en":"The sealed and the promise"},"partes":[{"q":9,"ini":null,"fim":null},{"q":11,"ini":null,"fim":null}]}
+ }}
