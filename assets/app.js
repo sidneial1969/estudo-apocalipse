@@ -5,6 +5,7 @@
   const $$ = (s, el=document) => Array.from(el.querySelectorAll(s));
   const app = $("#app");
   const ESTADO_KEY = "apoc_estado";
+  const EM_INGLES = window.LANG==="en", OFS = EM_INGLES ? 100 : 0;
 
   function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   function hoje(){ return new Date().toLocaleDateString(window.LANG==="en"?"en-US":"pt-BR"); }
@@ -16,8 +17,34 @@
 
   // ---------------- Estado ----------------
   let E = carregar();
-  function carregar(){ try{ return JSON.parse(localStorage.getItem(ESTADO_KEY)) || {aluno:null, progresso:{}, pendentes:[]}; }catch(e){ return {aluno:null, progresso:{}, pendentes:[]}; } }
-  function gravar(){ try{ localStorage.setItem(ESTADO_KEY, JSON.stringify(E)); }catch(e){} }
+  // Cada idioma tem as suas próprias respostas: em inglês o progresso fica em "progressoEN" no aparelho
+  // e, na planilha, nas lições 101 a 121 (lição + 100). Assim o português não aparece no estudo em inglês.
+  function carregar(){
+    let raw; try{ raw = JSON.parse(localStorage.getItem(ESTADO_KEY)); }catch(e){}
+    raw = raw || {aluno:null, progresso:{}, pendentes:[]};
+    if(!EM_INGLES) return raw;
+    const e = Object.assign({}, raw);
+    e._ptProg = raw.progresso || {}; e._ptPend = raw.pendentes || [];
+    e.progresso = raw.progressoEN || {}; e.pendentes = raw.pendentesEN || [];
+    delete e.progressoEN; delete e.pendentesEN;
+    return e;
+  }
+  function gravar(){
+    try{
+      let out = E;
+      if(EM_INGLES){
+        out = Object.assign({}, E, {progresso: E._ptProg || {}, pendentes: E._ptPend || [], progressoEN: E.progresso, pendentesEN: E.pendentes});
+        delete out._ptProg; delete out._ptPend;
+      }
+      localStorage.setItem(ESTADO_KEY, JSON.stringify(out));
+    }catch(e){}
+  }
+  // da planilha (todas as lições do aluno) só o que é deste idioma, já com o número normal da lição
+  function progDoIdioma(remoto){
+    const o = {};
+    Object.entries(remoto||{}).forEach(([k,v])=>{ const n = Number(k); if(EM_INGLES ? (n>100) : (n<=100)) o[n-OFS] = v; });
+    return o;
+  }
 
   // Lacunas que eram duas e viraram uma só (a resposta é uma expressão só, ex.: "anjo de luz").
   // [lição, pergunta, posição da primeira das duas lacunas antigas]
@@ -86,7 +113,7 @@
     if(!E.aluno) return;
     const lista = E.pendentes.slice();
     for(const n of lista){
-      const r = await API.chamar("salvar", {id:E.aluno.id, licao:n, dados:E.progresso[n]});
+      const r = await API.chamar("salvar", {id:E.aluno.id, licao:n+OFS, dados:E.progresso[n]});
       if(r && r.ok) E.pendentes = E.pendentes.filter(x=>x!==n);
       else if(r && r.erro==="Aluno não encontrado"){   // cadastro excluído pelo responsável (LGPD)
         E = {aluno:null, progresso:{}, pendentes:[]}; gravar();
@@ -537,7 +564,7 @@
   }
   function entrarCom(r){
     E.aluno = r.aluno;
-    juntarProgresso(r.progresso);
+    juntarProgresso(progDoIdioma(r.progresso));
     gravar(); evento("entrou"); if(E.pendentes.length) enviarPendentes();
     location.hash = "#/painel";
   }
@@ -585,7 +612,7 @@
       if(E.pendentes.length) await enviarPendentes();
       const r = await API.chamar("entrar", {email:E.aluno.email, telefone:E.aluno.telefone});
       if(r && r.ok){
-        const mudou = juntarProgresso(r.progresso);
+        const mudou = juntarProgresso(progDoIdioma(r.progresso));
         gravar();
         if(E.pendentes.length) enviarPendentes();
         const h = location.hash||"", ativo = document.activeElement;

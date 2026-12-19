@@ -59,7 +59,10 @@
     const r = await API.chamar("admin", {senha});
     if(!r.ok){ sessionStorage.removeItem("apoc_admin"); return telaLogin(r.erro); }
     sessionStorage.setItem("apoc_admin", senha);
-    D = r; recalcularProgresso(D); $("#btn-atualizar").classList.remove("oculto"); $("#btn-sair").classList.remove("oculto"); $("#btn-cert").classList.remove("oculto");
+    D = r;
+    // respostas do estudo em inglês ficam nas lições 101–121: marca o idioma e usa o número normal da lição
+    (D.respostas||[]).forEach(x=>{ if(Number(x.licao)>100){ x.idioma = "en"; x.licao = Number(x.licao)-100; } });
+    recalcularProgresso(D); $("#btn-atualizar").classList.remove("oculto"); $("#btn-sair").classList.remove("oculto"); $("#btn-cert").classList.remove("oculto");
     render();
   }
   $("#btn-atualizar").onclick = carregar;
@@ -93,7 +96,7 @@
     const funil = C.sumario.map((t,i)=>{
       const n=i+1;
       const ini = new Set(R.filter(r=>Number(r.licao)===n).map(r=>r.id_aluno).concat(D.acessos.filter(x=>ids.has(x.id_aluno)&&Number(x.licao)===n).map(x=>x.id_aluno))).size;
-      const fim = R.filter(r=>Number(r.licao)===n && r.concluida==="SIM").length;
+      const fim = new Set(R.filter(r=>Number(r.licao)===n && r.concluida==="SIM").map(r=>r.id_aluno)).size;
       return {n,t,ini,fim};
     });
     const maxF = Math.max(1, ...funil.map(f=>f.ini));
@@ -126,6 +129,7 @@
     const porLicao = {}, porAluno = {}, erros = {};
     R.forEach(r=>{
       if(r.concluida!=="SIM") return;
+      if(r.idioma==="en") return;   // a análise de acertos usa as respostas em português
       const n = Number(r.licao), L = C.licoes[n]; if(!L) return;
       let dados = {}; try{ dados = typeof r.dados==="string" ? JSON.parse(r.dados) : (r.dados||{}); }catch(e){}
       const res = Gabarito.corrigirLicao(n, L, dados.respostas||{}, itens);
