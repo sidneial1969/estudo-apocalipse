@@ -218,7 +218,7 @@ export function iniciar(cfg){
     const dt = relogio.getDelta(), s = relogio.elapsedTime;
     if(anim) anim(t);
     controls.update();
-    if(api.animar) api.animar(dt, s);
+    if(api.animar) api.animar(dt, s, camera);
     renderer.render(scene, camera);
     atualizarRotulos();
     requestAnimationFrame(quadro);

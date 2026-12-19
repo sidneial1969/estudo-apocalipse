@@ -45,6 +45,42 @@ window.TEXTOS_D8 = {
    "1844 – o juízo",
    "Assim, os 1.810 anos restantes da profecia nos conduzem a 22 de outubro de 1844 d.C. quando tem início a purificação do santuário celestial.",
    "Uma vez que o templo não existe mais, a profecia que termina em 1844 evidentemente se projeta para a realidade celestial: é nesse ano que inicia o juízo pré-advento."
+  ],
+  "s70": [
+   "Setenta semanas (Dn 9:24-27)",
+   "“Setenta semanas estão determinadas sobre o teu povo [...]” (Dn 9:24-27). 7 semanas ou 49 anos · 62 semanas ou 434 anos · Uma semana ou 7 anos."
+  ],
+  "a408": [
+   "408 a.C. – Restauração de Jerusalém",
+   "408 a.C.: Restauração de Jerusalém. 7 semanas ou 49 anos (de 457 a.C. a 408 a.C.)."
+  ],
+  "d1810": [
+   "1.810 anos",
+   "1.810 anos até a purificação do santuário (de 34 d.C. a 1844 d.C.)."
+  ],
+  "a508": [
+   "508 d.C. – Conversão de Clóvis",
+   "508 d.C.: Conversão de Clóvis. França católica romana. Daqui partem os 1.290 dias (Dn 12:11) e os 1.335 dias (Dn 12:12)."
+  ],
+  "a538": [
+   "538 d.C. – Supremacia política do papa",
+   "538 d.C.: Supremacia política do papa (decreto de Justiniano e expulsão dos ostrogodos, o último dos três chifres arrancados). Daqui partem os 1.260 dias (Dn 7:25; 12:7; Ap 12:6; 12:14; 13:15)."
+  ],
+  "a1798": [
+   "1798 d.C. – Prisão do papa",
+   "1798 d.C.: Prisão do papa Pio VI pelo general francês Berthier. Aqui terminam os 1.260 dias (Dn 7:25; 12:7; Ap 12:6; 12:14; 13:15) e os 1.290 dias (Dn 12:11)."
+  ],
+  "d1260": [
+   "1.260 dias",
+   "1.260 dias (Dn 7:25; 12:7; Ap 12:6; 12:14; 13:15): de 538 d.C. a 1798 d.C."
+  ],
+  "d1290": [
+   "1.290 dias",
+   "1.290 dias (Dn 12:11): de 508 d.C. a 1798 d.C."
+  ],
+  "d1335": [
+   "1.335 dias",
+   "1.335 dias (Dn 12:12): de 508 d.C. a 1844 d.C."
   ]
  },
  "en": {
@@ -92,6 +128,42 @@ window.TEXTOS_D8 = {
    "1844 – the judgment",
    "Thus, the remaining 1,810 years of the prophecy lead us to October 22, A.D. 1844, when the cleansing of the heavenly sanctuary begins.",
    "Since the temple no longer exists, the prophecy that ends in 1844 evidently projects itself to the heavenly reality: it is in this year that the pre-Advent judgment begins."
+  ],
+  "s70": [
+   "Seventy weeks (Dan. 9:24-27)",
+   "“Seventy weeks are determined upon thy people [...]” (Dan. 9:24-27). 7 weeks or 49 years · 62 weeks or 434 years · One week or 7 years."
+  ],
+  "a408": [
+   "408 B.C. – Restoration of Jerusalem",
+   "408 B.C.: Restoration of Jerusalem. 7 weeks or 49 years (from 457 B.C. to 408 B.C.)."
+  ],
+  "d1810": [
+   "1,810 years",
+   "1,810 years until the cleansing of the sanctuary (from A.D. 34 to A.D. 1844)."
+  ],
+  "a508": [
+   "A.D. 508 – Conversion of Clovis",
+   "A.D. 508: Conversion of Clovis. Roman Catholic France. From here begin the 1,290 days (Dan. 12:11) and the 1,335 days (Dan. 12:12)."
+  ],
+  "a538": [
+   "A.D. 538 – Political supremacy of the pope",
+   "A.D. 538: Political supremacy of the pope (decree of Justinian and expulsion of the Ostrogoths, the last of the three horns plucked up). From here begin the 1,260 days (Dan. 7:25; 12:7; Rev. 12:6; 12:14; 13:15)."
+  ],
+  "a1798": [
+   "A.D. 1798 – Imprisonment of the pope",
+   "A.D. 1798: Imprisonment of Pope Pius VI by the French general Berthier. Here end the 1,260 days (Dan. 7:25; 12:7; Rev. 12:6; 12:14; 13:15) and the 1,290 days (Dan. 12:11)."
+  ],
+  "d1260": [
+   "1,260 days",
+   "1,260 days (Dan. 7:25; 12:7; Rev. 12:6; 12:14; 13:15): from A.D. 538 to A.D. 1798."
+  ],
+  "d1290": [
+   "1,290 days",
+   "1,290 days (Dan. 12:11): from A.D. 508 to A.D. 1798."
+  ],
+  "d1335": [
+   "1,335 days",
+   "1,335 days (Dan. 12:12): from A.D. 508 to A.D. 1844."
   ]
  }
 };

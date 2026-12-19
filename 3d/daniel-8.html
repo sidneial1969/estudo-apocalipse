@@ -12,180 +12,356 @@
 <script type="module">
 import { iniciar, THREE } from "./motor.js";
 
-// Textos dos cartões: trechos literais dos comentários da Lição 18 (ver daniel-8-textos.js)
+// Textos dos cartões: trechos literais dos comentários da Lição 18 e dos diagramas das páginas 105 e 106 (ver daniel-8-textos.js)
 const textos = {
-  pt:{ titulo:"Daniel 8 e os 2.300 anos", nota:"Representação artística simplificada, para fins de estudo (Dn 8–9).",
-       dica:"Siga os passos 1 a 5 • toque nos animais, nos chifres e nas datas",
-       vistas:{carneiro:"1. O carneiro", bode:"2. O bode ataca", quatro:"3. Quatro chifres", pequeno:"4. Chifre pequeno", tempo:"5. Os 2.300 anos"},
+  pt:{ titulo:"Daniel 8 e os 2.300 anos", nota:"Representação artística simplificada, para fins de estudo (Dn 8–9). Linha do tempo conforme o diagrama da página 106.",
+       dica:"Siga os passos • toque nos animais, nos chifres, nas datas e nos períodos",
+       vistas:{carneiro:"1. O carneiro", bode:"2. O bode ataca", quatro:"3. Quatro chifres", pequeno:"4. Chifre pequeno", tempo:"5. Os 2.300 anos", setenta:"6. As 70 semanas", fim:"7. De 34 d.C. a 1844"},
        itens: TEXTOS_D8.pt },
-  en:{ titulo:"Daniel 8 and the 2,300 years", nota:"Simplified artistic representation, for study purposes (Dan. 8–9).",
-       dica:"Follow steps 1 to 5 • tap the animals, the horns, and the dates",
-       vistas:{carneiro:"1. The ram", bode:"2. The goat attacks", quatro:"3. Four horns", pequeno:"4. The little horn", tempo:"5. The 2,300 years"},
+  en:{ titulo:"Daniel 8 and the 2,300 years", nota:"Simplified artistic representation, for study purposes (Dan. 8–9). Timeline as in the diagram on page 106.",
+       dica:"Follow the steps • tap the animals, the horns, the dates, and the periods",
+       vistas:{carneiro:"1. The ram", bode:"2. The goat attacks", quatro:"3. Four horns", pequeno:"4. The little horn", tempo:"5. The 2,300 years", setenta:"6. The 70 weeks", fim:"7. From A.D. 34 to 1844"},
        itens: TEXTOS_D8.en }
 };
 const EN = /[?&]lang=en/.test(location.search) || (()=>{ try{ return localStorage.getItem("apoc_lang")==="en"; }catch(_){ return false; } })();
 
 // ---------- estado da visão (passos) ----------
-let passo = 0;                // 0 carneiro, 1 bode ataca, 2 quatro chifres, 3 chifre pequeno, 4 tempo
+let passo = 0;                // 0 carneiro, 1 bode ataca, 2 quatro chifres, 3 chifre pequeno, 4 linha do tempo
 let tempoPasso = 0;
-const R = {};                 // referências aos objetos
+const R = {};
 
-// linha do tempo: 457 a.C. (x = -60) até 1844 d.C. (x = +60) — 2.300 anos
-const X0 = -60, LARG = 120, ZL = -26;
-const xAno = ano => X0 + (ano < 0 ? (457 + ano) : (ano + 456)) / 2300 * LARG;   // não há ano zero
+// ---------- linha do tempo: as mesmas posições do diagrama da página 106 (em pixels do diagrama) ----------
+const K = .0882, ZT = -75, Y0 = 28;                 // escala, plano da linha do tempo, altura do eixo
+const X = px => (px - 943) * K;
+const Y = py => Y0 + (785 - py) * K;
 
 iniciar({
   textos,
-  ordem:["carneiro","bode","chifre","quatro","pequeno","d2300","a457","a27","a31","a34","a1844"],
-  semDestaque:["d2300"],
+  ordem:["carneiro","bode","chifre","quatro","pequeno","d2300","s70","a457","a408","a27","a31","a34","d1810","a508","a538","d1290","d1260","a1798","d1335","a1844"],
+  semDestaque:[],
   exposicao:.95, intensidadeAmbiente:.5,
-  controles:{maxDistance:220},
+  controles:{maxDistance:320},
   vistas:{
-    carneiro:{pos:[23, 7, 15], alvo:[12, 3, 0], perto:true, antes:()=>irPara(0)},
-    bode:{pos:[-4, 10, 30], alvo:[3, 3, 0], perto:true, antes:()=>irPara(1)},
-    quatro:{pos:[12.5, 7.4, 8.5], alvo:[8, 5.4, 0], perto:true, antes:()=>irPara(2)},
-    pequeno:{pos:[12, 7.6, 6.5], alvo:[8.2, 6, -.4], perto:true, antes:()=>irPara(3)},
-    tempo:{pos:[-18, 58, 118], alvo:[-22, 4, ZL], perto:true, antes:()=>irPara(4)}
+    carneiro:{pos:[23, 7, 15], alvo:[12, 3.2, 0], perto:true, antes:()=>irPara(0)},
+    bode:{pos:[-4, 10, 30], alvo:[3, 3.4, 0], perto:true, antes:()=>irPara(1)},
+    quatro:{pos:[11.5, 7.6, 7.5], alvo:[7.6, 5.6, 0], perto:true, antes:()=>irPara(2)},
+    pequeno:{pos:[11, 8.2, 6.4], alvo:[7.6, 6.3, -.3], perto:true, antes:()=>irPara(3)},
+    tempo:{pos:[0, 44, ZT + 150], alvo:[0, 42, ZT], antes:()=>irPara(4)},
+    setenta:{pos:[-36, 40, ZT + 72], alvo:[-36, 38, ZT], antes:()=>irPara(4)},
+    fim:{pos:[38, 40, ZT + 72], alvo:[38, 38, ZT], antes:()=>irPara(4)}
   },
   focos:{
     carneiro:{dist:16, dir:[1,.45,.9]},
     bode:{dist:16, dir:[.3,.45,1]},
-    chifre:{dist:9, dir:[.2,.4,1], desce:1.5},
-    quatro:{dist:9, dir:[.2,.4,1], desce:1.5},
-    pequeno:{dist:7, dir:[.2,.4,1], desce:1.2},
-    d2300:{alvo:[0, 2, ZL], dist:75, dir:[0,.6,1], desce:4},
-    a457:{dist:22, dir:[0,.45,1], desce:3}, a27:{dist:24, dir:[0,.45,1], desce:3}, a31:{dist:24, dir:[0,.45,1], desce:3},
-    a34:{dist:24, dir:[0,.45,1], desce:3}, a1844:{dist:22, dir:[0,.45,1], desce:3}
+    chifre:{dist:8, dir:[.3,.35,1], desce:1.4},
+    quatro:{dist:8, dir:[.3,.35,1], desce:1.4},
+    pequeno:{dist:6.5, dir:[.3,.35,1], desce:1.1},
+    d2300:{alvo:[0, 40, ZT], dist:150, dir:[0,.02,1], desce:6},
+    s70:{dist:72, dir:[0,.02,1], desce:6}, d1810:{dist:72, dir:[0,.02,1], desce:6},
+    d1290:{dist:52, dir:[0,.02,1], desce:5}, d1260:{dist:52, dir:[0,.02,1], desce:5}, d1335:{dist:56, dir:[0,.02,1], desce:5},
+    ...Object.fromEntries(["a457","a408","a27","a31","a34","a508","a538","a1798","a1844"].map(k=>[k,{dist:44, dir:[0,.05,1], desce:5}]))
   },
   montar(ctx){
     const {scene, M, grupo, caixa} = ctx;
     scene.background = new THREE.Color(0xc9d9e8);
-    scene.fog = new THREE.Fog(0xc9d9e8, 180, 480);
-    scene.add(new THREE.HemisphereLight(0xeaf2ff, 0x8a6f45, .7));
+    scene.fog = new THREE.Fog(0xc9d9e8, 260, 600);
+    scene.add(new THREE.HemisphereLight(0xeaf2ff, 0x8a6f45, .75));
     const sol = new THREE.DirectionalLight(0xfff0d8, 2.4); sol.position.set(40, 70, 50); sol.castShadow = true;
-    sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, {left:-70, right:70, top:50, bottom:-50, near:10, far:220}); scene.add(sol);
+    sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, {left:-60, right:60, top:40, bottom:-40, near:10, far:220}); scene.add(sol);
 
     // planície junto ao rio Ulai (Dn 8:2)
-    const chao = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), M(0xb89a62, {roughness:1})); chao.rotation.x = -Math.PI/2; chao.receiveShadow = true; scene.add(chao);
-    const rio = new THREE.Mesh(new THREE.PlaneGeometry(400, 7), new THREE.MeshPhysicalMaterial({color:0x5aa7d6, roughness:.1, clearcoat:1, transparent:true, opacity:.9})); rio.rotation.x = -Math.PI/2; rio.position.set(0, .03, 16); scene.add(rio);
-    for(let i=0;i<30;i++){ const a = i*2.4, r = 70 + (i*13)%60; const m = new THREE.Mesh(new THREE.SphereGeometry(10+(i%4)*4, 32, 16), M(0xb39561,{roughness:1})); m.scale.y = .45 + (i%3)*.12; m.position.set(Math.cos(a)*r, -1, Math.sin(a)*r - 20); scene.add(m); }
+    const chao = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), M(0xb89a62, {roughness:1})); chao.rotation.x = -Math.PI/2; chao.receiveShadow = true; scene.add(chao);
+    const rio = new THREE.Mesh(new THREE.PlaneGeometry(500, 7), new THREE.MeshPhysicalMaterial({color:0x5aa7d6, roughness:.1, clearcoat:1, transparent:true, opacity:.9})); rio.rotation.x = -Math.PI/2; rio.position.set(0, .03, 16); scene.add(rio);
+    for(let i=0;i<30;i++){ const a = i*2.4, r = 110 + (i*13)%80; const m = new THREE.Mesh(new THREE.SphereGeometry(12+(i%4)*5, 32, 16), M(0xb39561,{roughness:1})); m.scale.y = .45 + (i%3)*.12; m.position.set(Math.cos(a)*r, -1, Math.sin(a)*r - 30); scene.add(m); }
 
-    // ---------- animais em baixo polígono ----------
-    function animal({pelo, escuro}){
+    // tubo com ponta afinada (chifres)
+    function tuboAfilado(pontos, raio, mat, afina=.82){
+      const curva = new THREE.CatmullRomCurve3(pontos.map(p=>new THREE.Vector3(...p)));
+      const N = 48, RS = 16, geo = new THREE.TubeGeometry(curva, N, raio, RS, false), pos = geo.attributes.position, v = new THREE.Vector3();
+      for(let i=0;i<=N;i++){ const c = curva.getPointAt(i/N), f = 1 - afina*i/N; for(let j=0;j<=RS;j++){ const n = i*(RS+1)+j; v.fromBufferAttribute(pos, n).sub(c).multiplyScalar(f).add(c); pos.setXYZ(n, v.x, v.y, v.z); } }
+      geo.computeVertexNormals();
+      const ponta = new THREE.Mesh(new THREE.SphereGeometry(raio*(1-afina)*1.02, 10, 8), mat); ponta.position.copy(curva.getPointAt(1));
+      const g = new THREE.Group(); const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m, ponta); return g;
+    }
+    const olho = (x, y, z) => { const o = new THREE.Mesh(new THREE.SphereGeometry(.085, 16, 12), M(0x111111, {roughness:.15})); o.position.set(x, y, z); return o; };
+
+    // ---------- o carneiro: lã, cara escura e chifres em espiral; um chifre mais alto que o outro (Dn 8:3) ----------
+    function fazCarneiro(){
       const g = new THREE.Group();
-      const pm = M(pelo, {roughness:.92}), em = M(escuro, {roughness:.75});
-      const corpo = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), pm); corpo.scale.set(2.3, 1.25, 1.2); corpo.position.y = 2.6; corpo.castShadow = true; g.add(corpo);
-      const pesc = new THREE.Mesh(new THREE.CapsuleGeometry(.5, 1.0, 8, 20), pm); pesc.position.set(2.0, 3.4, 0); pesc.rotation.z = -.7; g.add(pesc);
-      const cab = new THREE.Group(); cab.position.set(2.75, 4.0, 0); g.add(cab);
-      const cr = new THREE.Mesh(new THREE.SphereGeometry(.62, 32, 20), pm); cr.scale.set(1.25, .9, .85); cab.add(cr);
-      const foc = new THREE.Mesh(new THREE.CapsuleGeometry(.3, .5, 8, 16), em); foc.rotation.z = -Math.PI/2; foc.position.set(.85, -.18, 0); cab.add(foc);
-      for(const s of [-1,1]){ const o = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 12), M(0x111111,{roughness:.2})); o.position.set(.45, .12, s*.42); cab.add(o);
-        const orelha = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), em); orelha.scale.set(.6,1.4,.35); orelha.position.set(-.2, .2, s*.55); orelha.rotation.x = s*1.3; cab.add(orelha); }
+      const la = M(0xf1ead8, {roughness:.95}), cara = M(0x6b5644, {roughness:.8}), casco = M(0x2d241d, {roughness:.6});
+      const corpo = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), la); corpo.scale.set(2.05, 1.2, 1.1); corpo.position.y = 2.75; corpo.castShadow = true; g.add(corpo);
+      const tufo = new THREE.SphereGeometry(1, 16, 12);
+      for(let i=0;i<90;i++){ const u = Math.random()*Math.PI*2, w = Math.acos(2*Math.random()-1); const t = new THREE.Mesh(tufo, la); const r = .32 + Math.random()*.2; t.scale.setScalar(r);
+        t.position.set(Math.cos(u)*Math.sin(w)*2.0, 2.75 + Math.cos(w)*1.15, Math.sin(u)*Math.sin(w)*1.05); if(t.position.y < 1.85) continue; g.add(t); }
+      const pesc = new THREE.Mesh(new THREE.SphereGeometry(.75, 24, 16), la); pesc.position.set(1.85, 3.35, 0); g.add(pesc);
+      const cab = new THREE.Group(); cab.position.set(2.55, 3.75, 0); g.add(cab);
+      const cr = new THREE.Mesh(new THREE.CapsuleGeometry(.36, .75, 10, 24), cara); cr.rotation.z = -Math.PI/2 + .45; cr.position.set(.3, -.15, 0); cab.add(cr);
+      const topo = new THREE.Mesh(new THREE.SphereGeometry(.42, 20, 14), la); topo.position.set(-.05, .2, 0); cab.add(topo);
+      for(const s of [-1,1]){ cab.add(olho(.42, .05, s*.3)); const o = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), cara); o.scale.set(.5, .3, 1.3); o.position.set(-.1, -.05, s*.5); cab.add(o); }
       const pernas = [];
-      for(const [x,z] of [[1.4,.55],[1.4,-.55],[-1.4,.55],[-1.4,-.55]]){ const p = new THREE.Mesh(new THREE.CapsuleGeometry(.18, 1.75, 6, 14), em); p.position.set(x, 1.05, z); p.castShadow = true; g.add(p); pernas.push(p); }
-      const rabo = new THREE.Mesh(new THREE.ConeGeometry(.25, .8, 16), pm); rabo.position.set(-2.4, 2.9, 0); rabo.rotation.z = 1.9; g.add(rabo);
-      g.userData = {cab, pernas, corpo};
+      for(const [x,z] of [[1.25,.5],[1.25,-.5],[-1.3,.5],[-1.3,-.5]]){ const p = new THREE.Mesh(new THREE.CapsuleGeometry(.15, 1.6, 6, 14), cara); p.position.set(x, 1.0, z); p.castShadow = true; g.add(p); pernas.push(p);
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(.17, .19, .22, 16), casco); c.position.set(x, .11, z); g.add(c); }
+      const rabo = new THREE.Mesh(new THREE.SphereGeometry(.35, 16, 12), la); rabo.position.set(-2.1, 2.9, 0); g.add(rabo);
+      // chifres em espiral, para trás e enrolando junto às orelhas
+      const chifreM = M(0xd9c7a0, {roughness:.45});
+      const chifres = [];
+      [[-1, 1], [1, 1.28]].forEach(([s, esc])=>{
+        const pts = []; const r0 = .62*esc;
+        for(let i=0;i<=24;i++){ const t = i/24, a = Math.PI/2 + t*1.75*Math.PI, r = r0*(1 - .5*t); pts.push([-.12 + Math.cos(a)*r, -.2*esc + .25 + Math.sin(a)*r + (esc-1)*.5, s*(.32 + t*.42*esc)]); }
+        const h = tuboAfilado(pts, .2*esc, chifreM, .75); cab.add(h); chifres.push(h);
+      });
+      g.userData = {cab, pernas, chifres};
       return g;
     }
-    const chifreM = M(0xe7d9b8, {roughness:.5}), chifreEsc = M(0xd8c49a, {roughness:.45});
 
-    // carneiro com dois chifres; o mais alto subiu por último (Dn 8:3)
-    const gC = grupo("carneiro");
-    const carneiro = animal({pelo:0xf1ead8, escuro:0x5b4a3a}); gC.add(carneiro);
-    const chifresC = [];
-    [[-1, .9], [1, 1.35]].forEach(([s, esc])=>{
-      const h = new THREE.Mesh(new THREE.TorusGeometry(.55*esc, .17*esc, 16, 40, Math.PI*1.5), chifreM);
-      h.position.set(-.1, .35 + (esc-1)*.5, s*.55); h.rotation.set(0, s*.25, 0); h.castShadow = true;
-      carneiro.userData.cab.add(h); chifresC.push(h);
-    });
-    gC.position.set(12, 0, 0); gC.rotation.y = Math.PI;   // olhando para o ocidente, de onde vem o bode
-    R.carneiro = carneiro; R.gC = gC; R.chifresC = chifresC;
-
-    // bode vindo do ocidente, sem tocar o chão (Dn 8:5)
-    const gB = grupo("bode");
-    const bode = animal({pelo:0x6b5b4b, escuro:0x3a2f26}); gB.add(bode);
-    const barba = new THREE.Mesh(new THREE.ConeGeometry(.22, .8, 16), M(0x3a2f26)); barba.position.set(.65, -.75, 0); barba.rotation.z = Math.PI; bode.userData.cab.add(barba);
-    // chifre notável entre os olhos
-    const gCh = grupo("chifre"); bode.userData.cab.add(gCh);
-    const notavel = new THREE.Mesh(new THREE.ConeGeometry(.2, 2.2, 24), chifreEsc); notavel.position.set(.3, 1.3, 0); notavel.rotation.z = -.35; notavel.castShadow = true; gCh.add(notavel);
-    // quatro chifres para os quatro ventos (Dn 8:8)
-    const gQ = grupo("quatro"); bode.userData.cab.add(gQ); const quatro = [];
-    [[.35,.5],[.35,-.5],[-.25,.45],[-.25,-.45]].forEach(([x,z],i)=>{ const h = new THREE.Mesh(new THREE.ConeGeometry(.13, 1.4, 20), chifreEsc); h.position.set(x, 1.0, z); h.rotation.set(z*1.1, 0, -x*.9); h.scale.setScalar(.001); gQ.add(h); quatro.push(h); });
-    // chifre pequeno que sai de um deles e cresce muito (Dn 8:9)
-    const gP = grupo("pequeno"); bode.userData.cab.add(gP);
-    const pequeno = new THREE.Mesh(new THREE.ConeGeometry(.12, 1.6, 20), M(0x9a2c22, {roughness:.4, emissive:0x3a0a06, emissiveIntensity:.4})); pequeno.position.set(.55, 1.55, -.62); pequeno.rotation.set(-.7, 0, -.7); pequeno.scale.setScalar(.001); gP.add(pequeno);
-    gB.position.set(-38, 0, 0);
-    R.bode = bode; R.gB = gB; R.notavel = notavel; R.quatro = quatro; R.pequeno = pequeno;
-
-    // ---------- linha do tempo dos 2.300 anos ----------
-    const gT = grupo("d2300"); gT.visible = false;
-    function faixa(a, b, cor, y, h=1.2){ const x1 = xAno(a), x2 = xAno(b); const m = caixa(x2-x1, h, 3, M(cor,{roughness:.5}), (x1+x2)/2, y, ZL); gT.add(m); return m; }
-    faixa(-457, 1844, 0x7a4fb0, .6, 1.2);           // 2.300 anos
-    faixa(-457, 34, 0x3f9b55, 1.9, 1.2);            // 70 semanas = 490 anos
-    faixa(-457, -408, 0x8fcf7a, 3.0, .8);           // 7 semanas
-    faixa(-408, 27, 0x66b85a, 3.0, .8);             // 62 semanas
-    faixa(27, 34, 0xd9a93b, 3.0, .8);               // 1 semana
-    function rotulo(txt, x, y, z, tam=1){
-      const c = document.createElement("canvas"); c.width = 512; c.height = 128; const g = c.getContext("2d");
-      g.fillStyle = "rgba(15,21,48,.85)"; g.beginPath(); g.roundRect(4, 14, 504, 100, 40); g.fill();
-      g.fillStyle = "#f3d488"; g.font = "bold 54px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 256, 66);
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:t, depthTest:false, sizeAttenuation:false})); sp.scale.set(.2*tam, .05*tam, 1); sp.position.set(x, y, z); sp.renderOrder = 5; return sp;
+    // ---------- o bode: peludo (Dn 8:21), magro, barbicha, voando sem tocar o chão (Dn 8:5) ----------
+    function fazBode(){
+      const g = new THREE.Group();
+      const pelo = M(0x4b3a2d, {roughness:.9}), pelo2 = M(0x6a5240, {roughness:.95}), casco = M(0x1f1813, {roughness:.5});
+      const corpo = new THREE.Mesh(new THREE.CapsuleGeometry(.78, 2.3, 12, 28), pelo); corpo.rotation.z = Math.PI/2; corpo.position.y = 2.95; corpo.castShadow = true; g.add(corpo);
+      const franja = new THREE.ConeGeometry(.16, 1, 10);
+      for(let i=0;i<34;i++){ const x = -1.6 + (i%17)*.2, s = i<17 ? 1 : -1; const c = new THREE.Mesh(franja, i%3 ? pelo : pelo2); const L = .55 + Math.random()*.45; c.scale.set(1, L, 1);
+        c.position.set(x, 2.3 - L*.35, s*(.3 + Math.random()*.35)); c.rotation.set(s*.25, 0, (Math.random()-.5)*.3); c.rotation.x += Math.PI; g.add(c); }
+      for(let i=0;i<7;i++){ const c = new THREE.Mesh(franja, pelo2); c.scale.set(1, .7, 1); c.position.set(1.4 + i*.08, 3.05 - i*.12, 0); c.rotation.z = Math.PI*.85; g.add(c); }
+      const pesc = new THREE.Mesh(new THREE.CapsuleGeometry(.36, 1.15, 10, 22), pelo); pesc.position.set(1.65, 3.75, 0); pesc.rotation.z = -.85; g.add(pesc);
+      const cab = new THREE.Group(); cab.position.set(2.3, 4.45, 0); g.add(cab);
+      const cr = new THREE.Mesh(new THREE.CapsuleGeometry(.28, .85, 10, 24), pelo); cr.rotation.z = -Math.PI/2 - .55; cr.position.set(.35, -.2, 0); cab.add(cr);
+      const foc = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), pelo2); foc.position.set(.78, -.48, 0); foc.scale.set(1, .8, .9); cab.add(foc);
+      const barba = new THREE.Mesh(new THREE.ConeGeometry(.15, .95, 14), pelo2); barba.position.set(.55, -.95, 0); barba.rotation.z = Math.PI - .25; cab.add(barba);
+      for(const s of [-1,1]){ cab.add(olho(.28, .02, s*.24)); const o = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), pelo); o.scale.set(1.5, .35, .55); o.position.set(-.05, .02, s*.42); o.rotation.y = s*.5; cab.add(o); }
+      const pernas = [];
+      for(const [x,z] of [[1.1,.38],[1.1,-.38],[-1.15,.38],[-1.15,-.38]]){ const p = new THREE.Group(); p.position.set(x, 2.2, z);
+        const osso = new THREE.Mesh(new THREE.CapsuleGeometry(.12, 1.55, 6, 14), pelo); osso.position.y = -.9; osso.castShadow = true; p.add(osso);
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(.13, .15, .22, 14), casco); c.position.y = -1.85; p.add(c); g.add(p); pernas.push(p); }
+      const rabo = new THREE.Mesh(new THREE.ConeGeometry(.13, .5, 12), pelo2); rabo.position.set(-1.9, 3.5, 0); rabo.rotation.z = .5; g.add(rabo);
+      g.userData = {cab, pernas};
+      return g;
     }
-    gT.add(rotulo(EN ? "2,300 years" : "2.300 anos", 0, -.9 + 0, ZL + 3.2, .9));
-    gT.add(rotulo(EN ? "70 weeks = 490 years" : "70 semanas = 490 anos", xAno(-457) + 13, 5.2, ZL, .8));
-    gT.add(rotulo(EN ? "1,810 years" : "1.810 anos", xAno(940), 3.3, ZL, .8));
-    const marcos = [["a457", -457, EN ? "457 B.C." : "457 a.C."], ["a27", 27, EN ? "A.D. 27" : "27 d.C."], ["a31", 31, EN ? "A.D. 31" : "31 d.C."], ["a34", 34, EN ? "A.D. 34" : "34 d.C."], ["a1844", 1844, "1844"]];
-    const alturas = {a457:8, a27:6, a31:15, a34:24, a1844:8};
-    marcos.forEach(([k, ano, txt])=>{
-      const g = grupo(k); gT.add(g);
-      const x = xAno(ano), h = alturas[k];
-      const poste = caixa(.35, h, .35, M(0xd9a93b,{metalness:.6, roughness:.3}), x, h/2, ZL + 1.8); g.add(poste);
-      const bola = new THREE.Mesh(new THREE.SphereGeometry(.7, 24, 16), M(0xf3d488,{emissive:0xd9a93b, emissiveIntensity:.6})); bola.position.set(x, h, ZL+1.8); g.add(bola);
-      const sp = rotulo(txt, x + (k==="a31" ? 3.5 : k==="a27" ? -3.5 : 0), h + 1.8, ZL + 1.8, .8); g.add(sp);
+
+    // carneiro olhando para o ocidente, de onde vem o bode
+    const gC = grupo("carneiro");
+    const carneiro = fazCarneiro(); gC.add(carneiro);
+    gC.position.set(12, 0, 0); gC.rotation.y = Math.PI;
+    R.carneiro = carneiro; R.gC = gC;
+
+    const gB = grupo("bode");
+    const bode = fazBode(); gB.add(bode);
+    const chifreB = M(0x2b2219, {roughness:.35});
+    // chifre notável entre os olhos (Dn 8:5)
+    const gCh = grupo("chifre"); bode.userData.cab.add(gCh);
+    const notavel = tuboAfilado([[.1,.15,0],[.2,.9,0],[.05,1.6,0],[-.35,2.1,0]], .22, chifreB, .85); gCh.add(notavel);
+    // quatro chifres para os quatro ventos do céu (Dn 8:8)
+    const gQ = grupo("quatro"); bode.userData.cab.add(gQ); const quatro = [];
+    [[.18,.16,1],[.18,-.16,-1],[-.1,.2,1],[-.1,-.2,-1]].forEach(([x,z,s],i)=>{
+      const fr = i<2 ? .45 : -.35;
+      const h = tuboAfilado([[x,.15,z],[x+fr*.4,.7,z+s*.35],[x+fr*.8,1.15,z+s*.85],[x+fr*1.1,1.4,z+s*1.3]], .13, chifreB, .85);
+      h.scale.setScalar(.001); gQ.add(h); quatro.push(h);
     });
-    // marco de 1844: luz do santuário celestial
-    const luz1844 = new THREE.PointLight(0xfff0b0, 30, 30, 2); luz1844.position.set(xAno(1844), 10, ZL+3); gT.add(luz1844);
-    R.gT = gT;
+    // chifre pequeno que sai de um deles e cresce muito, para o sul, o oriente e a terra gloriosa (Dn 8:9)
+    const gP = grupo("pequeno"); bode.userData.cab.add(gP);
+    const pequeno = tuboAfilado([[.36,.66,-.3],[.55,1.15,-.38],[.65,1.75,-.3],[.55,2.4,-.15]], .1, M(0x9a2c22, {roughness:.4, emissive:0x3a0a06, emissiveIntensity:.4}), .8);
+    pequeno.scale.setScalar(.001); gP.add(pequeno);
+    // sombra/poeira: o bode passa sem tocar o chão
+    const poeira = new THREE.Mesh(new THREE.CircleGeometry(2.2, 40), new THREE.MeshBasicMaterial({color:0x6b5638, transparent:true, opacity:.25, depthWrite:false})); poeira.rotation.x = -Math.PI/2; poeira.position.y = .05; gB.add(poeira);
+    gB.position.set(-38, 0, 0);
+    R.bode = bode; R.gB = gB; R.notavel = notavel; R.quatro = quatro; R.pequeno = pequeno; R.poeira = poeira;
+
+    // ---------- placas de texto (canvas) ----------
+    const FONTE = "'Fira Sans Condensed','Roboto Condensed','Arial Narrow',system-ui,sans-serif";
+    // linhas: [texto, tamanho em px do diagrama, peso, cor]; ancora: "centro" | "esq" | "dir"
+    function placa(linhas, {fundo=null, ancora="centro", pad=6, raio=10, cond=.84} = {}){
+      const S = 5, cv = document.createElement("canvas"), g = cv.getContext("2d");
+      let larg = 0, alt = 0;
+      const med = linhas.map(([t, tam, peso])=>{ g.font = `${peso||400} ${tam*S}px ${FONTE}`; const w = g.measureText(t).width; larg = Math.max(larg, w); alt += tam*S*1.18; return w; });
+      cv.width = Math.ceil(larg + pad*2*S); cv.height = Math.ceil(alt + pad*2*S);
+      if(fundo){ g.fillStyle = fundo; g.beginPath(); g.roundRect(0, 0, cv.width, cv.height, raio*S); g.fill(); }
+      let y = pad*S;
+      linhas.forEach(([t, tam, peso, cor], i)=>{ g.font = `${peso||400} ${tam*S}px ${FONTE}`; g.fillStyle = cor || "#1f2547"; g.textBaseline = "top";
+        const x = ancora==="esq" ? pad*S : ancora==="dir" ? cv.width - pad*S - med[i] : (cv.width - med[i])/2; g.fillText(t, x, y + tam*S*.08); y += tam*S*1.18; });
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      const w = cv.width/S*K*cond, h = cv.height/S*K;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map:tex, transparent:true, toneMapped:false, depthWrite:false}));
+      m.userData.w = w; m.userData.h = h; m.renderOrder = 2;
+      return m;
+    }
+    // coloca a placa com o ponto de âncora em (px, py) do diagrama
+    function poe(m, px, py, ancora="centro", vert="topo", z=.9){
+      const x = X(px) + (ancora==="esq" ? m.userData.w/2 : ancora==="dir" ? -m.userData.w/2 : 0);
+      const y = Y(py) + (vert==="topo" ? -m.userData.h/2 : vert==="base" ? m.userData.h/2 : 0);
+      m.position.set(x, y, ZT + z); return m;
+    }
+
+    // ---------- a linha do tempo do diagrama (página 106) ----------
+    const gT = new THREE.Group(); scene.add(gT); gT.visible = false;
+    // painel de fundo, em degradê como no diagrama
+    const fcv = document.createElement("canvas"); fcv.width = 16; fcv.height = 256; const fg = fcv.getContext("2d");
+    const grad = fg.createLinearGradient(0,0,0,256); grad.addColorStop(0, "#ffffff"); grad.addColorStop(.42, "#ffffff"); grad.addColorStop(.48, "#f3f8f2"); grad.addColorStop(.66, "#e3efe0"); grad.addColorStop(.67, "#ffffff"); grad.addColorStop(1, "#ffffff");
+    fg.fillStyle = grad; fg.fillRect(0,0,16,256);
+    const ftex = new THREE.CanvasTexture(fcv); ftex.colorSpace = THREE.SRGBColorSpace;
+    const PX0 = 30, PX1 = 1880, PY0 = 120, PY1 = 1130;
+    const painel = caixa((PX1-PX0)*K + 1.2, (PY1-PY0)*K + 1.2, 1.2, M(0xd9a93b, {metalness:.6, roughness:.35}), X((PX0+PX1)/2), Y((PY0+PY1)/2), ZT - .9, .5); gT.add(painel);
+    const fundo = new THREE.Mesh(new THREE.PlaneGeometry((PX1-PX0)*K, (PY1-PY0)*K), new THREE.MeshStandardMaterial({map:ftex, roughness:.9})); fundo.position.set(X((PX0+PX1)/2), Y((PY0+PY1)/2), ZT - .25); fundo.receiveShadow = true; gT.add(fundo);
+    for(const px of [PX0 + 60, PX1 - 60]) gT.add(caixa(2, Y(PY1) + .5, 2, M(0xd9a93b, {metalness:.6, roughness:.35}), X(px), (Y(PY1) + .5)/2, ZT - 2.2));
+
+    // título e versículo-tema (como no diagrama)
+    gT.add(poe(placa([[EN ? "2,300 EVENINGS AND MORNINGS" : "2.300 TARDES E MANHÃS", 58, 800, "#2a2d5c"]]), 300, 170, "esq"));
+    gT.add(poe(placa([[EN ? "“Unto two thousand and three hundred days; then shall the sanctuary be cleansed” (Dan. 8:14)." : "“Até duas mil e trezentas tardes e manhãs; e o santuário será purificado” (Dn 8:14).", 19, 400, "#333"]]), 300, 268, "esq"));
+
+    // eixo
+    const eixo = caixa((1905-20)*K, 14*K, 1.6, M(0x0f5468, {roughness:.4}), X((20+1905)/2), Y(785), ZT + .2, .3); gT.add(eixo);
+
+    // chaves (colchetes curvos) como tubos
+    const tubos = [];
+    function chave(k, px1, px2, pyTopo, cor, {r=48, py0=785, atraso=0, raio=3.2} = {}){
+      const a = Y(py0), t = Y(pyTopo), x1 = X(px1), x2 = X(px2), rr = Math.min(r*K, (x2-x1)/2, Math.abs(t-a)*.9), sg = Math.sign(t - a);
+      const p = new THREE.CurvePath(), V = (x,y)=>new THREE.Vector3(x, y, ZT + .6);
+      p.add(new THREE.LineCurve3(V(x1, a), V(x1, t - sg*rr)));
+      p.add(new THREE.QuadraticBezierCurve3(V(x1, t - sg*rr), V(x1, t), V(x1 + rr, t)));
+      p.add(new THREE.LineCurve3(V(x1 + rr, t), V(x2 - rr, t)));
+      p.add(new THREE.QuadraticBezierCurve3(V(x2 - rr, t), V(x2, t), V(x2, t - sg*rr)));
+      p.add(new THREE.LineCurve3(V(x2, t - sg*rr), V(x2, a)));
+      const geo = new THREE.TubeGeometry(p, 160, raio*K, 12, false);
+      const m = new THREE.Mesh(geo, M(cor, {roughness:.35, metalness:.15})); m.castShadow = true;
+      m.userData.total = geo.index.count; m.userData.atraso = atraso; tubos.push(m);
+      k.add(m); return m;
+    }
+    const corPlaca = "rgba(255,255,255,.94)";
+    const rotChave = (g, linhas, px, py, z=1.1) => { const m = poe(placa(linhas, {fundo:corPlaca}), px, py, "centro", "meio", z); g.add(m); return m; };
+
+    // 2.300 anos (chave roxa embaixo)
+    const g2300 = grupo("d2300"); gT.add(g2300);
+    chave(g2300, 147, 1737, 1070, 0x4a4a8c, {py0:935, raio:6, r:20, atraso:0});
+    rotChave(g2300, [[EN ? "2,300 years" : "2.300 anos", 30, 600, "#2a2d5c"]], 955, 1068);
+
+    // 70 semanas e suas três partes (Dn 9:24-27)
+    const g70 = grupo("s70"); gT.add(g70);
+    chave(g70, 150, 1007, 447, 0x2f7d46, {atraso:.9});
+    rotChave(g70, [[EN ? "“Seventy weeks are determined upon thy people [...]”" : "“Setenta semanas estão determinadas sobre o teu povo [...]”", 24, 700, "#1f2547"], [EN ? "Dan. 9:24-27" : "Dn 9:24-27", 18, 600, "#1f2547"]], 578, 460);
+    chave(g70, 150, 422, 575, 0x55a85e, {atraso:1.5});
+    chave(g70, 422, 743, 575, 0x55a85e, {atraso:1.8});
+    chave(g70, 743, 1007, 575, 0xc89a2a, {atraso:2.1});
+    rotChave(g70, [[EN ? "7 weeks" : "7 semanas", 23, 700], [EN ? "or 49 years" : "ou 49 anos", 18, 600]], 286, 590);
+    rotChave(g70, [[EN ? "62 weeks" : "62 semanas", 23, 700], [EN ? "or 434 years" : "ou 434 anos", 18, 600]], 585, 590);
+    rotChave(g70, [[EN ? "One week" : "Uma semana", 23, 700], [EN ? "or 7 years." : "ou 7 anos.", 18, 600]], 876, 590);
+
+    // 1.810 anos
+    const g1810 = grupo("d1810"); gT.add(g1810);
+    chave(g1810, 1007, 1737, 447, 0x0f6f86, {atraso:2.6});
+    rotChave(g1810, [[EN ? "1,810 years until the cleansing of the sanctuary" : "1.810 anos até a purificação do santuário", 24, 700]], 1373, 449);
+
+    // 1.290, 1.260 e 1.335 dias
+    const g1290 = grupo("d1290"); gT.add(g1290);
+    chave(g1290, 1167, 1676, 515, 0xc0602a, {atraso:3.1});
+    rotChave(g1290, [[EN ? "1,290 days" : "1.290 dias", 23, 700], [EN ? "(Dan. 12:11)" : "(Dn 12:11)", 17, 600]], 1420, 528);
+    const g1260 = grupo("d1260"); gT.add(g1260);
+    chave(g1260, 1221, 1676, 613, 0xa8322a, {atraso:3.5});
+    rotChave(g1260, [[EN ? "1,260 days" : "1.260 dias", 23, 700], [EN ? "(Dan. 7:25; 12:7" : "(Dn 7:25; 12:7", 17, 600], [EN ? "Rev. 12:6; 12:14; 13:15)" : "Ap 12:6; 12:14; 13:15)", 17, 600]], 1448, 638);
+    const g1335 = grupo("d1335"); gT.add(g1335);
+    chave(g1335, 1167, 1735, 1022, 0xb8861f, {py0:968, r:36, atraso:3.9});
+    rotChave(g1335, [[EN ? "1,335 days" : "1.335 dias", 23, 700], [EN ? "(Dan. 12:12)" : "(Dn 12:12)", 17, 600]], 1452, 1030);
+
+    // datas (embaixo do eixo), com as mesmas palavras do diagrama
+    const DATAS = EN ? [
+      ["a457", 157, "centro", "457 B.C.", ["Decree for the Restoration", "of Jerusalem"]],
+      ["a408", 434, "centro", "408 B.C.", ["Restoration", "of Jerusalem"]],
+      ["a27", 717, "centro", "A.D. 27", ["Baptism", "of Jesus Christ"]],
+      ["a31", 864, "centro", "A.D. 31", ["Crucifixion", "of Jesus Christ"]],
+      ["a34", 990, "esq", "A.D. 34", ["• Martyrdom", "   of Stephen", "• Gospel taken", "   to the Gentiles"]],
+      ["a508", 1199, "dir", "A.D. 508", ["Conversion", "of Clovis.", "Roman", "Catholic", "France"]],
+      ["a538", 1213, "esq", "A.D. 538", ["Political supremacy", "of the pope (decree of", "Justinian and expulsion", "of the Ostrogoths, the last", "of the three horns plucked up)"]],
+      ["a1798", 1697, "dir", "A.D. 1798", ["Imprisonment of", "Pope Pius VI by", "the French", "general Berthier"]],
+      ["a1844", 1709, "esq", "A.D. 1844", ["Beginning of the", "cleansing of the", "heavenly", "sanctuary"]]
+    ] : [
+      ["a457", 157, "centro", "457 a.C.", ["Decreto de Restauração", "de Jerusalém"]],
+      ["a408", 432, "centro", "408 a.C.", ["Restauração", "de Jerusalém"]],
+      ["a27", 717, "centro", "27 d.C.", ["Batismo", "de Jesus Cristo"]],
+      ["a31", 864, "centro", "31 d.C.", ["Crucifixão", "de Jesus Cristo"]],
+      ["a34", 990, "esq", "34 d.C.", ["• Martírio", "   de Estêvão", "• Evangelho", "   levado aos", "   gentios"]],
+      ["a508", 1199, "dir", "508 d.C.", ["Conversão", "de Clóvis.", "França", "católica", "romana"]],
+      ["a538", 1213, "esq", "538 d.C.", ["Supremacia política", "do papa (decreto de", "Justiniano e expulsão dos", "ostrogodos, o último dos", "três chifres arrancados)"]],
+      ["a1798", 1697, "dir", "1798 d.C.", ["Prisão do papa", "Pio VI pelo", "general francês", "Berthier"]],
+      ["a1844", 1709, "esq", "1844 d.C.", ["Início da", "purificação do", "santuário", "celestial"]]
+    ];
+    const placasDatas = [];
+    DATAS.forEach(([k, px, anc, data, desc])=>{
+      const g = grupo(k); gT.add(g);
+      const m = placa([[data, 27, 800, "#1f2547"], ...desc.map(d=>[d, 19, 400, "#2b2f4a"])], {ancora:anc, pad:4});
+      poe(m, px, 818, anc, "topo", .5); g.add(m); placasDatas.push(m);
+      // marcador dourado no eixo
+      const ref = {a457:150, a408:422, a27:743, a31:866, a34:1007, a508:1167, a538:1221, a1798:1676, a1844:1737}[k];
+      const b = new THREE.Mesh(new THREE.SphereGeometry(.75, 24, 16), M(0xf3d488, {emissive:0xd9a93b, emissiveIntensity:.5, metalness:.4, roughness:.3})); b.position.set(X(ref), Y(785), ZT + 1.2); g.add(b);
+    });
+    // a cruz no meio da última semana (½ e ½)
+    const cruzM = M(0xd2232a, {roughness:.4, emissive:0x400606, emissiveIntensity:.3});
+    const ga31 = ctx.grupos.a31;
+    ga31.add(caixa(10*K, 64*K, .7, cruzM, X(866), Y(708), ZT + .9, .08));
+    ga31.add(caixa(46*K, 10*K, .7, cruzM, X(866), Y(691), ZT + .9, .08));
+    ga31.add(poe(placa([["1/2", 17, 400, "#333"]]), 817, 707, "centro", "meio"));
+    ga31.add(poe(placa([["1/2", 17, 400, "#333"]]), 918, 707, "centro", "meio"));
+    // a.C. | d.C.
+    gT.add(caixa(3*K, 66*K, .3, M(0x222222), X(642), Y(749), ZT + .5, 0));
+    gT.add(poe(placa([[EN ? "B.C. →" : "a.C. →", 21, 400, "#333"]]), 636, 745, "dir", "meio"));
+    gT.add(poe(placa([[EN ? "← A.D." : "← d.C.", 21, 400, "#333"]]), 648, 745, "esq", "meio"));
+    // 1844: luz do santuário celestial
+    const luz = new THREE.PointLight(0xfff0b0, 60, 40, 1.8); luz.position.set(X(1737), Y(785) + 4, ZT + 6); gT.add(luz);
+    const brilho = new THREE.Mesh(new THREE.SphereGeometry(1.3, 32, 20), new THREE.MeshBasicMaterial({color:0xffe8a0, transparent:true, opacity:.55, depthWrite:false})); brilho.position.set(X(1737), Y(785), ZT + 1.3); gT.add(brilho);
+    R.gT = gT; R.tubos = tubos; R.brilho = brilho;
+
+    // ---------- rótulos dos impérios (diagrama da página 105, coluna Daniel 8) ----------
+    function etiqueta(linhas){ const m = placa(linhas, {fundo:"rgba(15,21,48,.86)", pad:8, raio:14, cond:1}); const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:m.material.map, depthTest:false, sizeAttenuation:false})); const H = .028*linhas.length; sp.scale.set(H*m.userData.w/m.userData.h, H, 1); sp.renderOrder = 6; return sp; }
+    const eMP = etiqueta([[EN ? "MEDO-PERSIA" : "MÉDIA-PÉRSIA", 26, 800, "#f3d488"], [EN ? "Ram with one horn higher" : "Carneiro com um chifre", 20, 400, "#fff"], [EN ? "than the other" : "mais alto que o outro", 20, 400, "#fff"]]);
+    scene.add(eMP);
+    const eGR = etiqueta([[EN ? "GREECE" : "GRÉCIA", 26, 800, "#f3d488"], [EN ? "Goat with a great horn, which" : "Bode com um grande chifre,", 20, 400, "#fff"], [EN ? "is broken and replaced by" : "que se quebra e é substituído", 20, 400, "#fff"], [EN ? "four horns" : "por quatro chifres", 20, 400, "#fff"]]);
+    scene.add(eGR);
+    const eRO = etiqueta([[EN ? "IMPERIAL ROME" : "ROMA IMPERIAL", 26, 800, "#f3d488"], [EN ? "Little horn originating from the west" : "Chifre pequeno originado do ocidente", 20, 400, "#fff"], [EN ? "ROMAN CHURCH" : "IGREJA ROMANA", 26, 800, "#f3d488"], [EN ? "Little horn tramples the heavenly host" : "Chifre pequeno pisoteia o exército celestial", 20, 400, "#fff"]]);
+    scene.add(eRO);
+    R.eMP = eMP; R.eGR = eGR; R.eRO = eRO;
 
     return {
       aoMostrar(k){
-        // ao escolher um item, mostra o passo correspondente da visão
         const p = {carneiro:0, bode:1, chifre:1, quatro:2, pequeno:3}[k];
         if(p!=null && (k!=="bode" || passo<1)) irPara(p);
-        if(k==="d2300" || k.startsWith("a")) irPara(4);
+        if(/^(d|a|s)\d/.test(k)) irPara(4, true);
       },
-      animar(dt, s){
+      animar(dt, s, camera){
         tempoPasso += dt;
         const lerp = (a,b,k)=>a+(b-a)*Math.min(1,Math.max(0,k));
         const ease = k => k<.5 ? 2*k*k : 1-Math.pow(-2*k+2,2)/2;
-        // posição do bode: no passo 0 fica longe; no 1 corre até o carneiro sem tocar no chão
-        const alvoB = passo===0 ? -38 : 5.2;
+        // o bode corre até o carneiro sem tocar no chão
+        const alvoB = passo===0 ? -38 : 5.0;
         R.gB.position.x = lerp(R.gB.position.x, alvoB, dt*(passo===1 ? 1.3 : 3));
-        R.gB.position.y = passo===0 ? 0 : 1.1 + Math.sin(s*6)*.12;
-        // pernas em movimento enquanto corre
+        R.gB.position.y = passo===0 ? 0 : 1.2 + Math.sin(s*6)*.12;
+        R.poeira.position.y = .05 - R.gB.position.y; R.poeira.material.opacity = passo===0 ? 0 : .22;
         const correndo = Math.abs(R.gB.position.x - alvoB) > .3;
-        R.bode.userData.pernas.forEach((p,i)=>{ p.rotation.z = correndo ? Math.sin(s*14 + i*Math.PI/2)*.5 : 0; });
-        // carneiro: chifres quebrados e caído após o ataque (Dn 8:7)
-        const atingido = passo>=1 && R.gB.position.x > 3.5;
-        R.chifresC.forEach((h,i)=>{ const k = atingido ? 1 : 0; h.position.y = lerp(h.position.y, atingido ? -3.4 : (.35 + (i? .175 : -.05)), dt*3); h.rotation.x = lerp(h.rotation.x, atingido ? (i?1.4:-1.4) : 0, dt*3); h.visible = !(atingido && h.position.y < -3.2); });
+        R.bode.userData.pernas.forEach((p,i)=>{ p.rotation.z = correndo ? Math.sin(s*14 + i*Math.PI/2)*.55 : (i<2 ? -.5 : .5); });
+        // carneiro atingido: chifres quebrados e caído (Dn 8:7)
+        const atingido = passo>=1 && R.gB.position.x > 3.3;
+        R.carneiro.userData.chifres.forEach((h,i)=>{ h.position.y = lerp(h.position.y, atingido ? -3.3 : 0, dt*3); h.rotation.x = lerp(h.rotation.x, atingido ? (i?1.3:-1.3) : 0, dt*3); h.visible = !(atingido && h.position.y < -3.1); });
         R.carneiro.rotation.x = lerp(R.carneiro.rotation.x, atingido ? -1.35 : 0, dt*2.5);
-        R.carneiro.position.y = lerp(R.carneiro.position.y, atingido ? .6 : 0, dt*2.5);
+        R.carneiro.position.y = lerp(R.carneiro.position.y, atingido ? .55 : 0, dt*2.5);
         // chifre notável quebra e surgem quatro (Dn 8:8)
         const quatro = passo>=2;
         R.notavel.scale.setScalar(lerp(R.notavel.scale.x, quatro ? .001 : 1, dt*3));
         R.quatro.forEach(h=>h.scale.setScalar(lerp(h.scale.x, quatro ? 1 : .001, dt*2.5)));
         // chifre pequeno cresce muito (Dn 8:9)
-        const pq = passo>=3 ? (1 + .3*ease(Math.min(1, tempoPasso/2.5))) : .001;
+        const pq = passo>=3 ? (1 + .35*ease(Math.min(1, tempoPasso/2.5))) : .001;
         R.pequeno.scale.setScalar(lerp(R.pequeno.scale.x, pq, dt*3));
-        // linha do tempo
+        // rótulos dos impérios
+        const bodeX = R.gB.position.x;
+        R.eMP.visible = passo===0; R.eGR.visible = passo>=1 && passo<=2; R.eRO.visible = passo===3;
+        if(camera){ const d = 3, hh = d*Math.tan(camera.fov*Math.PI/360); for(const e of [R.eMP, R.eGR, R.eRO]) if(e.visible){ e.position.copy(camera.localToWorld(new THREE.Vector3(0, hh*.62, -d))); } }
+        // linha do tempo: as chaves vão sendo desenhadas
         R.gT.visible = passo>=4;
+        if(passo>=4){
+          R.tubos.forEach(m=>{ const k = ease(Math.min(1, Math.max(0, (tempoPasso - m.userData.atraso)/1.3))); m.geometry.setDrawRange(0, Math.floor(m.userData.total*k/3)*3); });
+          R.brilho.scale.setScalar(1 + .15*Math.sin(s*2.2));
+        }
       }
     };
   }
 });
 
-function irPara(p){ if(p!==passo){ passo = p; tempoPasso = 0; } }
+function irPara(p, semAnimar){ if(p!==passo){ passo = p; tempoPasso = semAnimar && p===4 ? 99 : 0; } }
 </script>
 </body>
 </html>
