@@ -184,7 +184,7 @@ textarea{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:1
 .relacionar{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,2fr);gap:12px;font-family:var(--serif)}
 .rel-esq div{padding:7px 0}
 .rel-item{display:flex;gap:10px;align-items:center;padding:4px 0}
-.rel-item select{width:52px;flex:none;padding:5px;border:1.5px solid var(--linha);border-radius:8px;font-family:var(--sans);font-weight:700;color:var(--roxo-esc);background:#fff}
+.rel-item select{width:68px;min-height:46px;flex:none;padding:6px 8px;font-size:1.25em;text-align:center;border:1.5px solid var(--linha);border-radius:8px;font-family:var(--sans);font-weight:700;color:var(--roxo-esc);background:#fff}
 @media(max-width:560px){.relacionar{grid-template-columns:1fr}.rel-esq{display:flex;flex-wrap:wrap;gap:0 14px;background:var(--lavanda-cl);border-radius:8px;padding:4px 10px}}
 .pdf .pdf-ops{display:grid;grid-template-columns:repeat(var(--cols,1),1fr);gap:0 10px}
 .pdf .pdf-rel{display:grid;grid-template-columns:1fr 2.2fr;gap:10px}
@@ -514,3 +514,5 @@ html.travado body{position:fixed;left:0;right:0;width:100%}
 .tela-3d{position:fixed;inset:0;z-index:9999;background:#0f1530 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Ccircle cx='22' cy='22' r='18' fill='none' stroke='%23f3d488' stroke-width='4' stroke-dasharray='28 90'/%3E%3C/svg%3E") center/44px no-repeat;padding:0!important;display:block!important}
 .tela-3d iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .btn-3d{background:linear-gradient(135deg,#d4a23c,#f3d488);color:#1b1b1b;border:0;font-weight:600}
+
+.rel-item select option{font-size:1.15em}
