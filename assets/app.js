@@ -1484,7 +1484,7 @@
     const frase = b.nextElementSibling ? b.nextElementSibling.textContent : "";
     caixa.innerHTML = `<p class="rel-escolha-frase">${esc(frase)}</p>` + esq.map(t=>{ const l = (t.match(/^([a-h])\)/)||[])[1]; return l ? `<button type="button" role="option" data-l="${l}" class="${sel.value===l?"atual":""}"><b>${l}</b><span>${esc(t.replace(/^[a-h]\)\s*/,""))}</span></button>` : ""; }).join("")
       + `<button type="button" data-l="" class="limpar">${esc(T("Deixar em branco"))}</button>`;
-    fundo.appendChild(caixa); document.body.appendChild(fundo);
+    caixa.style.fontSize = getComputedStyle(b.nextElementSibling || b).fontSize; fundo.appendChild(caixa); document.body.appendChild(fundo);
     const fechar = ()=>{ fundo.remove(); b.focus(); };
     fundo.addEventListener("click", ev=>{
       const o = ev.target.closest("button[data-l]");
