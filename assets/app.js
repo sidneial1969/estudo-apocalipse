@@ -839,7 +839,7 @@
       r = r||{};
       const letras = pt.esquerda.map(x=>(x.match(/^([a-h])\)/)||[])[1]).filter(Boolean);
       return `<div class="relacionar"><div class="rel-esq">${pt.esquerda.map(x=>`<div>${esc(x)}</div>`).join("")}</div>
-        <div class="rel-dir">${pt.direita.map((it,j)=>`<label class="rel-item"><select ${d} data-i="${j}" aria-label="Letra para: ${esc(it)}"><option value=""></option>${letras.map(l=>`<option ${r[j]===l?"selected":""}>${l}</option>`).join("")}</select><span>${esc(it)}</span></label>`).join("")}</div></div>`;
+        <div class="rel-dir">${pt.direita.map((it,j)=>`<div class="rel-item"><select ${d} data-i="${j}" hidden tabindex="-1"><option value=""></option>${letras.map(l=>`<option ${r[j]===l?"selected":""}>${l}</option>`).join("")}</select><button type="button" class="rel-btn" aria-haspopup="listbox" aria-label="${esc(T("Escolher a letra para:"))} ${esc(it)}">${r[j]||"&nbsp;"}</button><span>${esc(it)}</span></div>`).join("")}</div></div>`;
     }
     if(pt.tipo==="texto") return `<p class="texto-parte">${esc(pt.texto)}</p>`;
     return "";
@@ -1474,4 +1474,23 @@
   if(E.aluno) carregarGabarito();
   if(E.aluno) setTimeout(()=>sincronizar(true), 800);
   rota();
+// ---------- escolha da letra em "relacionar colunas" (lista grande, igual em todo celular) ----------
+  document.addEventListener("click", e=>{
+    const b = e.target.closest(".rel-btn"); if(!b) return;
+    const sel = b.parentElement.querySelector("select"), rel = b.closest(".relacionar");
+    const esq = [...rel.querySelectorAll(".rel-esq div")].map(d=>d.textContent);
+    const fundo = document.createElement("div"); fundo.className = "rel-escolha-fundo modal-fundo";
+    const caixa = document.createElement("div"); caixa.className = "rel-escolha"; caixa.setAttribute("role","listbox");
+    const frase = b.nextElementSibling ? b.nextElementSibling.textContent : "";
+    caixa.innerHTML = `<p class="rel-escolha-frase">${esc(frase)}</p>` + esq.map(t=>{ const l = (t.match(/^([a-h])\)/)||[])[1]; return l ? `<button type="button" role="option" data-l="${l}" class="${sel.value===l?"atual":""}"><b>${l}</b><span>${esc(t.replace(/^[a-h]\)\s*/,""))}</span></button>` : ""; }).join("")
+      + `<button type="button" data-l="" class="limpar">${esc(T("Deixar em branco"))}</button>`;
+    fundo.appendChild(caixa); document.body.appendChild(fundo);
+    const fechar = ()=>{ fundo.remove(); b.focus(); };
+    fundo.addEventListener("click", ev=>{
+      const o = ev.target.closest("button[data-l]");
+      if(o){ sel.value = o.dataset.l; b.innerHTML = o.dataset.l || "&nbsp;"; sel.dispatchEvent(new Event("input",{bubbles:true})); sel.dispatchEvent(new Event("change",{bubbles:true})); fechar(); }
+      else if(ev.target===fundo) fechar();
+    });
+    const k = ev=>{ if(ev.key==="Escape"){ fechar(); document.removeEventListener("keydown", k); } }; document.addEventListener("keydown", k);
+  });
 })();
