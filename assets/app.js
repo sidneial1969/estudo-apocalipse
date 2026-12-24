@@ -884,7 +884,7 @@
         }).join("")}
         ${L.compromisso?`<section class="compromisso" id="comp">
           <div class="acoes-topo"><button class="btn btn-sec btn-peq" data-ouvir="comp">🔊 Ouvir compromisso</button>${selVel()}</div>
-          <h3>Meu compromisso:</h3><p>${esc(L.compromisso.texto)}</p>
+          <h3>Meu compromisso:</h3><p>${comCitacoes(esc(L.compromisso.texto))}</p>
           <label class="opcao" style="padding-left:0"><input type="checkbox" id="comp-ok" ${P.compromisso&&P.compromisso.aceito?"checked":""}><span>Assumo este compromisso.</span></label>
           <div class="ass"><span>Assinatura:</span><input type="text" id="comp-ass" placeholder="Digite seu nome" value="${esc(P.compromisso&&P.compromisso.assinatura||"")}"></div>
           <div class="ass"><span>Data:</span><b id="comp-data">${esc(P.compromisso&&P.compromisso.data||"___/___/_____")}</b></div>
@@ -1032,21 +1032,34 @@
   // ---------------- Janela da Bíblia (texto já incluído no site) ----------------
   // Mesmo padrão usado para montar data/biblia.js: acha citações como "Ap 7:15; 11:19" nos textos
   const LIV_RE = "(?:[1-3]\\s?)?[A-ZÁÉÍÓÚÊÂÔ][a-záéíóúêâôãõç]{0,13}";
-  let CIT_RE = new RegExp("(?<![\\wÀ-ÿ])(" + LIV_RE + "\\s\\d+:\\d+[\\d,\\s\\-–]*(?:[–-]\\d+:\\d+)?(?:;\\s*(?:" + LIV_RE + "\\s)?\\d+:\\d+[\\d,\\s\\-–]*(?:[–-]\\d+:\\d+)?)*)", "g");
+  let CIT_RE = new RegExp("(?<![\\wÀ-ÿ])(" + LIV_RE + "\\s\\d+:\\s?\\d+[\\d,\\s\\-–]*(?:(?:a|to)\\s\\d+(?![\\d:]))?(?:[–-]\\d+:\\d+)?(?:;\\s*(?:" + LIV_RE + "\\s)?\\d+:\\d+[\\d,\\s\\-–]*(?:(?:a|to)\\s\\d+(?![\\d:]))?(?:[–-]\\d+:\\d+)?)*)", "g");
   if(window.LANG==="en" && window.BIBLIA && window.BIBLIA.livros){
     const LV = "(?:" + window.BIBLIA.livros.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|") + ")";
-    CIT_RE = new RegExp("(?<![\\w])(" + LV + "\\s\\d+:\\d+[\\d,\\s\\-–]*(?:[–-]\\d+:\\d+)?(?:;\\s*(?:" + LV + "\\s)?\\d+:\\d+[\\d,\\s\\-–]*(?:[–-]\\d+:\\d+)?)*)", "g");
+    CIT_RE = new RegExp("(?<![\\w])(" + LV + "\\s\\d+:\\s?\\d+[\\d,\\s\\-–]*(?:(?:a|to)\\s\\d+(?![\\d:]))?(?:[–-]\\d+:\\d+)?(?:;\\s*(?:" + LV + "\\s)?\\d+:\\d+[\\d,\\s\\-–]*(?:(?:a|to)\\s\\d+(?![\\d:]))?(?:[–-]\\d+:\\d+)?)*)", "g");
   }
   function refsBiblia(){ return (window.BIBLIA && window.BIBLIA.refs) || {}; }
   // transforma citações em botões que abrem a janela (o texto continua idêntico)
+  // citações de capítulo inteiro, sem versículo ("Levítico 26", "Ap 8–11", "capítulo 8 de Daniel"): só as que estão em data/biblia.js
+  let CAP_RE = null;
+  function capRE(){
+    if(CAP_RE !== null) return CAP_RE;
+    const ks = Object.keys(refsBiblia()).filter(k=>!k.includes(":")).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
+    return CAP_RE = ks.length ? new RegExp("(?<![\\wÀ-ÿ])(" + ks.join("|") + ")(?![\\wÀ-ÿ]|[:–-]?\\d)", "g") : false;
+  }
   function comCitacoes(html){
     const R = refsBiblia();
-    return html.replace(CIT_RE, (m)=>{
+    html = html.replace(CIT_RE, (m)=>{
       const chave = m.trim().replace(/[.,;\s]+$/, "");
       if(!R[chave]) return m;
       const resto = m.slice(m.indexOf(chave) + chave.length);
       return `<button type="button" class="cit" data-ref="${esc(chave)}">${chave}</button>${resto}`;
     });
+    const re = capRE(); if(!re) return html;
+    let dentro = 0;
+    return html.split(/(<[^>]+>)/).map(parte=>{
+      if(parte.startsWith("<")){ if(/^<button/.test(parte)) dentro++; else if(/^<\/button/.test(parte)) dentro--; return parte; }
+      return dentro ? parte : parte.replace(re, m=>`<button type="button" class="cit" data-ref="${esc(m)}">${m}</button>`);
+    }).join("");
   }
   function abrirReferencia(ref){
     const lista = refsBiblia()[ref];
