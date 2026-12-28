@@ -19,7 +19,7 @@ window.TEXTOS_SS = {
   ],
   "s4": [
    "4º selo – o cavalo amarelo",
-   "O quarto selo representa o período da igreja de Tiatira. Aqui, o cavaleiro sobre o cavalo preto chamava-se Morte e age por meio de guerra, fome e pestilências. Representa o quarto período da igreja cristã, o de uma forma paganizada de cristianismo que dominou a política da Idade Média. Corresponde à fase que vai de 538 d.C., quando entra em vigência o decreto de Justiniano, que dá ao bispo de Roma autoridade sobre todos os outros líderes religiosos e civis, até 1517, o começo da Reforma Protestante. As doutrinas puras foram jogadas por terra, e os cristãos paganizados perseguiram implacavelmente o pequeno remanescente fiel à verdade bíblica."
+   "O quarto selo representa o período da igreja de Tiatira. Aqui, o cavaleiro sobre o cavalo amarelo chamava-se Morte e age por meio de guerra, fome e pestilências. Representa o quarto período da igreja cristã, o de uma forma paganizada de cristianismo que dominou a política da Idade Média. Corresponde à fase que vai de 538 d.C., quando entra em vigência o decreto de Justiniano, que dá ao bispo de Roma autoridade sobre todos os outros líderes religiosos e civis, até 1517, o começo da Reforma Protestante. As doutrinas puras foram jogadas por terra, e os cristãos paganizados perseguiram implacavelmente o pequeno remanescente fiel à verdade bíblica."
   ],
   "s5": [
    "5º selo – as almas debaixo do altar",
@@ -59,7 +59,7 @@ window.TEXTOS_SS = {
   ],
   "s4": [
    "4th seal – the pale horse",
-   "The fourth seal represents the period of the church of Thyatira. Here, the rider on the black horse was called Death and acts through war, famine, and pestilences. It represents the fourth period of the Christian church, that of a paganized form of Christianity that dominated the politics of the Middle Ages. It corresponds to the phase that goes from A.D. 538, when the decree of Justinian came into effect, giving the bishop of Rome authority over all other religious and civil leaders, until 1517, the beginning of the Protestant Reformation. The pure doctrines were cast to the ground, and the paganized Christians relentlessly persecuted the small remnant faithful to biblical truth."
+   "The fourth seal represents the period of the church of Thyatira. Here, the rider on the pale horse was called Death and acts through war, famine, and pestilences. It represents the fourth period of the Christian church, that of a paganized form of Christianity that dominated the politics of the Middle Ages. It corresponds to the phase that goes from A.D. 538, when the decree of Justinian came into effect, giving the bishop of Rome authority over all other religious and civil leaders, until 1517, the beginning of the Protestant Reformation. The pure doctrines were cast to the ground, and the paganized Christians relentlessly persecuted the small remnant faithful to biblical truth."
   ],
   "s5": [
    "5th seal – the souls under the altar",

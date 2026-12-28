@@ -1499,7 +1499,7 @@ window.CURSO = {
             }
           ],
           "comentario": [
-            "O quarto selo representa o período da igreja de Tiatira. Aqui, o cavaleiro sobre o cavalo preto chamava-se Morte e age por meio de guerra, fome e pestilências. Representa o quarto período da igreja cristã, o de uma forma paganizada de cristianismo que dominou a política da Idade Média. Corresponde à fase que vai de 538 d.C., quando entra em vigência o decreto de Justiniano, que dá ao bispo de Roma autoridade sobre todos os outros líderes religiosos e civis, até 1517, o começo da Reforma Protestante. As doutrinas puras foram jogadas por terra, e os cristãos paganizados perseguiram implacavelmente o pequeno remanescente fiel à verdade bíblica."
+            "O quarto selo representa o período da igreja de Tiatira. Aqui, o cavaleiro sobre o cavalo amarelo chamava-se Morte e age por meio de guerra, fome e pestilências. Representa o quarto período da igreja cristã, o de uma forma paganizada de cristianismo que dominou a política da Idade Média. Corresponde à fase que vai de 538 d.C., quando entra em vigência o decreto de Justiniano, que dá ao bispo de Roma autoridade sobre todos os outros líderes religiosos e civis, até 1517, o começo da Reforma Protestante. As doutrinas puras foram jogadas por terra, e os cristãos paganizados perseguiram implacavelmente o pequeno remanescente fiel à verdade bíblica."
           ]
         },
         {
